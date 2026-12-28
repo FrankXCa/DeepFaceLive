@@ -62,6 +62,9 @@ for that session and keeps your GPU preference.
 
 ## Usage
 
+On first launch, DeepFaceLive creates the [`userdata/` workspace](#userdata-workspace)
+next to the launcher. You can use the bundled samples right away.
+
 ### Choose a mode
 
 | Mode | What it does | What you need |
@@ -146,8 +149,23 @@ For development, see the [architecture](docs/development/ARCHITECTURE.md),
 [merger behavior](docs/development/MERGER_SEMANTICS.md) and
 [testing guide](docs/development/TESTING.md).
 
-Git ignores `userdata/`, which holds your models, portraits, samples and
-settings. Use `--userdata-dir` to [choose another workspace](docs/INSTALLATION.md#command-line-options).
+### `userdata/` workspace
+
+Git ignores `userdata/`, so you won't see it in a fresh clone. Once the main
+window opens for the first time, you'll find these folders inside it.
+
+| Folder | What goes here |
+| --- | --- |
+| `animatables/` | Bundled portraits and your own JPG or PNG files for **Face swap (Insight)** and **Face animator**. |
+| `dfm_models/` | Your trained `.dfm` models for **Face swap (DFM)**. This folder starts empty. |
+| `samples/` | Example videos and the `photos/` image sequence for **File source**. |
+| `output_sequence/` | An empty folder you can select under **Stream output → Save sequence** to save individual frames. |
+| `settings/` | Application preferences (`app.dat`) and processing settings (`states.dat`), saved automatically. |
+
+When you run from source, DeepFaceLive copies [portraits](build/animatables/)
+and [samples](build/samples/) into the default workspace only if the
+corresponding folders are missing. It leaves existing folders untouched.
+Use `--userdata-dir` to [choose another workspace](docs/INSTALLATION.md#command-line-options).
 
 <p align="right"><a href="#deepfacelive-pytorch-fork">Back to top</a></p>
 
