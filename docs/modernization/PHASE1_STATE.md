@@ -23,7 +23,7 @@ including IEEE convolution and matrix multiplication on CUDA.
 The [stage tests](PARITY_STRATEGY.md) cover two repository clips, one
 synthetic sequence and two local trained DFMs tested separately. When no DFM is present the
 three fixtures produce 18 passes and 9 explicit skips in the echo test.
-A trained morph DFM and DirectML hardware have not been validated.
+An AMP model trained on real faces and DirectML hardware remain unverified.
 Keep the original runtime for other model graphs and device classes.
 A standalone ORT process can list CUDA but fall back to CPU when the
 runtime libraries are missing. The Windows launcher adds the installed Torch
@@ -69,10 +69,19 @@ providers once and passes the device list to its workers.
 
 On Windows, two trained single-input DFMs each passed all 27 recorded
 stages on both CPU and CUDA. The importer handles the `Reciprocal` operator
-in one of these models. A generated model exercises changes to a morph
-input. The two-pass tests compare the second input, both retained masks
-and the final face against two separate FP32 calls. They cover both byte
-and float input, resized crops and multiple faces.
+in one of these models. The two-pass tests compare the second input, both
+retained masks and the final face against two separate FP32 calls. They
+cover both byte and float input, resized crops and multiple faces.
+
+Windows [AMP tests](DFM_CONTRACT.md#amp-morph-control) used the original
+TensorFlow and Torch DeepFaceLab exporters. Both FP32 and FP16 exports
+ran on Torch CPU, CUDA and CUDA graph replay. The six-model suite passed
+all 27 recorded stages on each path. Separate tests covered the default
+224×224 network with 1,024 intermediate channels and a shared set of weights
+after eight training steps on synthetic data. The two exporters produced
+identical faces and masks with those shared weights on CUDA. As the Morph
+slider changed across ten worker runs, the face and both masks matched
+direct two-pass inference on all 180 frames.
 
 The [checkpoint converter](DFM_CONTRACT.md#checkpoints) can prepare the
 bundled models as well as a DFM. Torch reuses the InsightFace identity

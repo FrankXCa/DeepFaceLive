@@ -2,6 +2,7 @@
 
 import hashlib
 from pathlib import Path
+from typing import NamedTuple
 
 import numpy as np
 import onnx
@@ -23,6 +24,15 @@ def _attribute(attr):
     return value.decode() if isinstance(value, bytes) else value
 
 
+class _ChannelSlice(NamedTuple):
+    """Defer a variable-width AMP slice until its matching Concat."""
+
+    data: torch.Tensor
+    start: torch.Tensor
+    end: torch.Tensor
+    channel_axis_index: int
+
+
 class _Builder:
     """Fold shape arithmetic on CPU. Use meta tensors for model activations."""
 
@@ -30,6 +40,7 @@ class _Builder:
         self.layers = []
         self.weights = {}
         self.values = {}
+        self.morph_dfm = len(inputs) == 2 and 'in_face' in inputs[0][0] and 'morph_value' in inputs[1][0]
         for key, (_, shape) in enumerate(inputs):
             # DFM and LIA use one image per call. The dynamic detector graphs
             # use spatially invariant layers and do not fold their image size.
@@ -58,6 +69,21 @@ class _Builder:
         self.layers.append((key, op, ids, kwargs))
         return out
 
+    def _join_channels(self, parts, axis):
+        # The original AMP export concatenates src[:, :k] and dst[:, k:].
+        # Select the same channels without reading k on the host or changing
+        # tensor shapes when the morph slider moves during CUDA graph replay.
+        if axis != 1 or len(parts) != 2 or not all(isinstance(p, _ChannelSlice) for p in parts):
+            raise ValueError('Expected a pair of AMP channel slices')
+        left, right = parts
+        if (left.data.shape != right.data.shape or left.start.is_meta or left.start.any()
+                or not left.end.is_meta or not right.start.is_meta):
+            raise ValueError('Expected complementary AMP channel slices')
+        i = right.channel_axis_index
+        cut = self.emit('slice', right.start, spans=((0, i, i + 1, 1),))
+        channels = torch.arange(left.data.shape[1], dtype=right.start.dtype).view(1, -1, 1, 1)
+        return self.emit('where', self.emit('less', channels, cut), left.data, right.data)
+
     def lower(self, op, args, attrs):
         emit = self.emit
         a = attrs.get
@@ -67,7 +93,7 @@ class _Builder:
         if op == 'Identity':
             return x
         if op in ('Add', 'Sub', 'Mul', 'Sqrt', 'Reciprocal', 'Pow', 'MatMul',
-                  'Relu', 'Tanh', 'Sigmoid', 'Neg'):
+                  'Relu', 'Tanh', 'Sigmoid', 'Neg', 'Floor', 'Less', 'Equal', 'Where'):
             return emit(op.lower(), *args)
         if op == 'Div':
             return emit('div', *args, rounding_mode=None if x.is_floating_point() else 'trunc')
@@ -112,9 +138,15 @@ class _Builder:
         if op == 'Cast':
             dtype = torch.from_numpy(np.empty((), onnx.helper.tensor_dtype_to_np_dtype(attrs['to']))).dtype
             if dtype == torch.float16:
+                # Legacy AMP rounds the input image before the first transpose.
+                # Preserve that rounding and keep the network arithmetic in FP32.
+                if self.morph_dfm and self.values.get(x) == 0:
+                    x = emit('cast', x, dtype=dtype)
                 dtype = torch.float32
             return x if x.dtype == dtype else emit('cast', x, dtype=dtype)
         if op == 'Concat':
+            if isinstance(x, _ChannelSlice):
+                return self._join_channels(args, attrs['axis'])
             return emit('cat', *args, dim=attrs['axis'])
         if op == 'Transpose':
             return emit('permute', x, dims=tuple(a('perm', reversed(range(x.ndim)))))
@@ -144,10 +176,14 @@ class _Builder:
             return emit('pad', x, pad=sum(reversed(pairs), ()), mode=mode,
                         value=value if mode == 'constant' else None)
         if op == 'Slice':
-            start, end = (t.tolist() for t in rest[:2])
+            start, end = rest[:2]
             axes = rest[2].tolist() if len(rest) > 2 else range(len(start))
             steps = rest[3].tolist() if len(rest) > 3 else [1]*len(start)
-            return emit('slice', x, spans=tuple(zip(axes, start, end, steps)))
+            if self.morph_dfm and (start.is_meta or end.is_meta):
+                if x.ndim != 4 or 1 not in axes or any(step != 1 for step in steps):
+                    raise ValueError('Expected an AMP channel slice')
+                return _ChannelSlice(x, start, end, axes.index(1))
+            return emit('slice', x, spans=tuple(zip(axes, start.tolist(), end.tolist(), steps)))
         if op in ('Expand', 'Tile'):
             arg = 'sizes' if op == 'Expand' else 'dims'
             return emit(op.lower(), x, **{arg: tuple(rest[0].tolist())})

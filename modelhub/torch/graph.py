@@ -49,6 +49,7 @@ OPS = {
     'add': torch.add, 'sub': torch.sub, 'mul': torch.mul, 'div': torch.div,
     'sqrt': torch.sqrt, 'reciprocal': torch.reciprocal, 'pow': torch.pow,
     'matmul': torch.matmul, 'neg': torch.neg,
+    'floor': torch.floor, 'less': torch.lt, 'equal': torch.eq, 'where': torch.where,
     'relu': torch.relu, 'tanh': torch.tanh, 'sigmoid': torch.sigmoid,
     'leaky_relu': F.leaky_relu, 'prelu': F.prelu, 'linear': F.linear,
     'conv2d': F.conv2d, 'conv_transpose2d': F.conv_transpose2d,
@@ -74,6 +75,7 @@ def build_module(checkpoint):
         operands = tuple(values[i] if i is not None else None for i in args)
         values[key] = graph.call_function(OPS[op], operands, kwargs)
     graph.output(tuple(values[i] for i in checkpoint['results']))
+    graph.eliminate_dead_code()
     return torch.fx.GraphModule(root, graph).eval()
 
 

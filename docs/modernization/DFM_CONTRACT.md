@@ -28,6 +28,27 @@ For 8-bit input, Torch converts each final output that already matches the
 crop dimensions to bytes on the GPU. Outputs that still require resizing
 stay in FP32 until after the resize.
 
+## AMP morph control
+
+Put the AMP `.dfm` in `userdata/dfm_models` and select **Torch CPU** or
+**Torch CUDA** in **Face swap (DFM)**. The **Morph factor** slider is
+enabled for models with a `morph_value` input. AMP files exported by the
+original TensorFlow and Torch versions of DeepFaceLab both work with
+`--torch-only`. No retraining or re-export is required.
+
+For a slider value from 0 to 1, the decoder takes the first
+`floor(channel_count * morph_value)` channels from the source and the
+rest from the destination. The original exporter uses two variable-width
+slices and a concatenation. Torch selects the same channels with a
+fixed-size mask. The Torch exporter supplies its own mask. Both paths
+read the current slider value on the device, including during NVIDIA
+CUDA graph replay.
+
+For a new export, choose **No** at **Export quantized?** for FP32 weights.
+FP16 exports also load. Torch preserves the original exporter's FP16
+rounding of the input image and runs the network in FP32. Small numerical
+differences can affect mask pixels close to a threshold.
+
 ## Checkpoints
 
 The `onnx` package reads the model format. `onnxruntime` executes the
@@ -58,6 +79,6 @@ can run without importing either ONNX package.
 
 The native importer supports the operations used by the tested exports.
 Unsupported graphs can still be run through the original ORT selection.
-Tests generate small one-input and morph models, exercise both pass counts
-and check the checkpoint round trip against ORT. A trained morph model
-requires separate numerical validation.
+The [validation results](PHASE1_STATE.md) cover both exporters, both pass
+counts and converted checkpoints. Visual quality with an AMP model
+trained on real faces remains unverified.

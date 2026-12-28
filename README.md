@@ -16,7 +16,9 @@ Use [DeepFaceLive.bat on Windows](docs/modernization/PHASE0_ENVIRONMENT.md)
 or [DeepFaceLive.sh on Linux](build/linux/README.md).
 Both launchers accept `--torch-only` to skip ONNX Runtime and
 `--dfm-cuda-graph` for optional NVIDIA DFM acceleration.
-Torch can open original DFM files directly. [Preconverting models](docs/modernization/DFM_CONTRACT.md#checkpoints)
+Torch can open SAEHD and [AMP DFM files](docs/modernization/DFM_CONTRACT.md#amp-morph-control)
+directly. AMP supports the Morph slider with both the original and Torch
+DeepFaceLab exporters. [Preconverting models](docs/modernization/DFM_CONTRACT.md#checkpoints)
 can shorten model loading.
 
 **AMD ROCm is experimental and has not been tested on AMD hardware.**
