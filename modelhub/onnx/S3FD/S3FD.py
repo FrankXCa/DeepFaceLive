@@ -4,29 +4,28 @@ from typing import List
 import numpy as np
 from xlib import math as lib_math
 from xlib.image import ImageProcessor
-from xlib.onnxruntime import (InferenceSession_with_device, ORTDeviceInfo,
-                              get_available_devices_info)
+from modelhub.runtime import Device, create_session, get_available_devices_info
 
 from xlib.file import SplittedFile
 
 class S3FD:
 
     @staticmethod
-    def get_available_devices() -> List[ORTDeviceInfo]:
+    def get_available_devices() -> List[Device]:
         return get_available_devices_info()
 
-    def __init__(self, device_info : ORTDeviceInfo ):
+    def __init__(self, device_info : Device ):
         if device_info not in S3FD.get_available_devices():
             raise Exception(f'device_info {device_info} is not in available devices for S3FD')
 
         path = Path(__file__).parent / 'S3FD.onnx'
         SplittedFile.merge(path, delete_parts=False)
         
-        self._sess = sess = InferenceSession_with_device(str(path), device_info)
+        self._sess = sess = create_session(str(path), device_info)
         self._input_name = sess.get_inputs()[0].name
 
 
-    def extract(self, img : np.ndarray, threshold=0.95, fixed_window=0, min_face_size=40):
+    def extract(self, img : np.ndarray, threshold=0.95, fixed_window=0, min_face_size=40, *, with_scores=False):
         """
 
             img     HW,HWC,NHWC     [0..255]
@@ -58,7 +57,7 @@ class S3FD:
                     continue
                 b += bt*0.1
 
-                faces.append ( (l,t,r,b) )
+                faces.append((l,t,r,b,c) if with_scores else (l,t,r,b))
 
             faces_per_batch.append(faces)
 

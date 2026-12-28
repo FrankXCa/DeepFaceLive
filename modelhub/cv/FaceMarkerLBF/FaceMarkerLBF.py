@@ -31,8 +31,11 @@ class FaceMarkerLBF:
 
         lmrks_list = []
         for n in range( max(1,N) ):
-            _, lmrks = self.marker.fit(feed_img[n], np.array([ [0,0,W,H] ]) )
-            lmrks = lmrks[0][0]
+            ok, lmrks = self.marker.fit(feed_img[n], np.array([[0, 0, W, H]]))
+            if not ok:
+                raise RuntimeError('LBF could not fit the face crop')
+            # OpenCV 4 and 5 differ in the number of leading singleton axes.
+            lmrks = np.asarray(lmrks, dtype=np.float32).reshape(68, 2)
 
             lmrks_list.append(lmrks)
 

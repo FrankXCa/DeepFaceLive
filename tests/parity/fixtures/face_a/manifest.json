@@ -1,0 +1,12 @@
+{
+  "video": "Woman1.mp4",
+  "opencv": "5.0.0",
+  "indices": [
+    0,
+    90
+  ],
+  "width": 480,
+  "height": 260,
+  "video_sha256": "e294ad9369ca7de8867cce543de159849d5dde6712a8bc8c53c85fb15603d45e",
+  "frames_sha256": "7052ad122b89fcdf064f48f4e2053e397ec8fde5d55bfa36d156c865ac7b8331"
+}

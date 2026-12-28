@@ -34,10 +34,10 @@ class QSliderCSWNumber(QCSWControl):
         if config.min is not None and config.max is not None:
             min = config.min
             max = config.max
-            step = config.step
+            step = config.step if config.step not in (None, 0) else 1
 
             int_min = 0
-            int_max = int( (max-min) / step )
+            int_max = int(round((max - min) / step))
 
             self._slider.setMinimum(int_min)
             self._slider.setMaximum(int_max)
@@ -49,14 +49,19 @@ class QSliderCSWNumber(QCSWControl):
     def _on_csw_number(self, value):
         if value is not None:
             config = self._config
-            value = (value-config.min) / config.step
+            step = config.step if config.step not in (None, 0) else 1
+            base = config.min if config.min is not None else 0
+            slider_value = (value - base) / step
+            slider_value = int(round(slider_value))
+            slider_value = max(self._slider.minimum(), min(self._slider.maximum(), slider_value))
             with qtx.BlockSignals([self._slider]):
-                self._slider.setValue(value)
+                self._slider.setValue(slider_value)
 
     def _set_csw_value(self):
         config = self._config
-        value = self._slider.value()
-        value = value * config.step + config.min
+        step = config.step if config.step not in (None, 0) else 1
+        base = config.min if config.min is not None else 0
+        value = self._slider.value() * step + base
         self._csw_number.set_number(value)
 
     def _on_slider_sliderReleased(self):

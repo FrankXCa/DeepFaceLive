@@ -3,8 +3,7 @@ from typing import List
 import numpy as np
 from xlib import math as lib_math
 from xlib.image import ImageProcessor
-from xlib.onnxruntime import (InferenceSession_with_device, ORTDeviceInfo,
-                              get_available_devices_info)
+from modelhub.runtime import Device, create_session, get_available_devices_info
 
 
 class YoloV5Face:
@@ -13,7 +12,7 @@ class YoloV5Face:
 
     arguments
 
-     device_info    ORTDeviceInfo
+     device_info    Device
 
         use YoloV5Face.get_available_devices()
         to determine a list of avaliable devices accepted by model
@@ -23,18 +22,18 @@ class YoloV5Face:
     """
 
     @staticmethod
-    def get_available_devices() -> List[ORTDeviceInfo]:
+    def get_available_devices() -> List[Device]:
         return get_available_devices_info()
 
-    def __init__(self, device_info : ORTDeviceInfo ):
+    def __init__(self, device_info : Device ):
         if device_info not in YoloV5Face.get_available_devices():
             raise Exception(f'device_info {device_info} is not in available devices for YoloV5Face')
 
         path = Path(__file__).parent / 'YoloV5Face.onnx'
-        self._sess = sess = InferenceSession_with_device(str(path), device_info)
+        self._sess = sess = create_session(str(path), device_info)
         self._input_name = sess.get_inputs()[0].name
 
-    def extract(self, img, threshold : float = 0.3, fixed_window=0, min_face_size=8, augment=False):
+    def extract(self, img, threshold : float = 0.3, fixed_window=0, min_face_size=8, augment=False, *, with_scores=False):
         """
         arguments
 
@@ -89,13 +88,13 @@ class YoloV5Face:
             l, t, r, b = l[keep], t[keep], r[keep], b[keep]
 
             faces = []
-            for l,t,r,b in np.stack([l, t, r, b], -1):
+            for (l,t,r,b), c in zip(np.stack([l, t, r, b], -1), score[keep]):
                 if img_scale != 1.0:
                     l,t,r,b = l/img_scale, t/img_scale, r/img_scale, b/img_scale
 
                 if min(r-l,b-t) < min_face_size:
                    continue
-                faces.append( (l,t,r,b) )
+                faces.append((l,t,r,b,c) if with_scores else (l,t,r,b))
 
             faces_per_batch.append(faces)
 

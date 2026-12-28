@@ -299,6 +299,9 @@ Windows
 
 <a href="doc/windows/main_setup.md">Main setup</a>
 
+- <a href="docs/modernization/PHASE0_ENVIRONMENT.md">Launch with DeepFaceLive.bat or build the portable Torch ZIP</a>
+- <a href="docs/modernization/PHASE1_STATE.md">Supported paths and validation results</a>
+
 - <a href="doc/windows/for_streaming.md">additional setup for streaming</a>
 
 - <a href="doc/windows/for_video_calls.md">additional setup for video calls</a>       

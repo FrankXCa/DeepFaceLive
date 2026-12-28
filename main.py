@@ -31,8 +31,16 @@ def main():
     run_parser = subparsers.add_parser( "run", help="Run the application.")
     run_subparsers = run_parser.add_subparsers()
 
+    default_userdata = Path(__file__).resolve().parent / 'userdata'
+
     def run_DeepFaceLive(args):
         userdata_path = Path(args.userdata_dir)
+        if userdata_path == default_userdata:
+            from shutil import copytree
+            for name in ('samples', 'animatables'):
+                source = default_userdata.parent / 'build' / name
+                if source.is_dir() and not (userdata_path / name).exists():
+                    copytree(source, userdata_path / name)
         lib_appargs.set_arg_bool('NO_CUDA', args.no_cuda)
 
         print('Running DeepFaceLive.')
@@ -40,7 +48,8 @@ def main():
         DeepFaceLiveApp(userdata_path=userdata_path).run()
 
     p = run_subparsers.add_parser('DeepFaceLive')
-    p.add_argument('--userdata-dir', default=None, action=fixPathAction, help="Workspace directory.")
+    p.add_argument('--userdata-dir', default=default_userdata, action=fixPathAction,
+                   help="Workspace directory (default: userdata alongside main.py).")
     p.add_argument('--no-cuda', action="store_true", default=False, help="Disable CUDA.")
     p.set_defaults(func=run_DeepFaceLive)
 

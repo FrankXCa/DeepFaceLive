@@ -4,8 +4,7 @@ from typing import List
 import numpy as np
 from xlib.file import SplittedFile
 from xlib.image import ImageProcessor
-from xlib.onnxruntime import (InferenceSession_with_device, ORTDeviceInfo,
-                              get_available_devices_info)
+from modelhub.runtime import Device, create_session, get_available_devices_info
 
 import cv2 
 import onnx
@@ -16,7 +15,7 @@ class InsightFaceSwap:
 
     arguments
 
-     device_info    ORTDeviceInfo
+     device_info    Device
 
         use LIA.get_available_devices()
         to determine a list of avaliable devices accepted by model
@@ -26,10 +25,10 @@ class InsightFaceSwap:
     """
 
     @staticmethod
-    def get_available_devices() -> List[ORTDeviceInfo]:
+    def get_available_devices() -> List[Device]:
         return get_available_devices_info()
 
-    def __init__(self, device_info : ORTDeviceInfo):
+    def __init__(self, device_info : Device):
         if device_info not in InsightFaceSwap.get_available_devices():
             raise Exception(f'device_info {device_info} is not in available devices for InsightFaceSwap')
 
@@ -43,8 +42,8 @@ class InsightFaceSwap:
         if not w600k_path.exists():
             raise FileNotFoundError(f'{w600k_path} not found')
         
-        self._sess_swap = InferenceSession_with_device(str(inswapper_path), device_info)
-        self._sess_rec =  InferenceSession_with_device(str(w600k_path), device_info)
+        self._sess_swap = create_session(str(inswapper_path), device_info)
+        self._sess_rec =  create_session(str(w600k_path), device_info)
         
         swap_onnx_model = onnx.load(str(inswapper_path))
         self._emap = numpy_helper.to_array(swap_onnx_model.graph.initializer[-1])

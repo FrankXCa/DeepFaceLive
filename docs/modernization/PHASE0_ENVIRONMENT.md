@@ -1,0 +1,80 @@
+# Running DeepFaceLive on Windows
+
+Double-click `DeepFaceLive.bat` in a configured checkout or in the extracted
+portable folder. Each launcher keeps its own `userdata/` beside the batch
+file. Use the checkout during development. Restart it to pick up code changes.
+
+To try the DFM workflow, put a local `.dfm` file in
+`userdata/dfm_models/` before starting. In File Source, select video mode
+and open `userdata/samples/Woman1.mp4`. Choose **Torch CUDA** or
+**Torch CPU** in the detector, marker, DFM swapper and merger panels,
+then select the model in the DFM panel. The original device choices remain
+available.
+
+Use `.\DeepFaceLive.bat --no-cuda` to hide CUDA. To keep using an existing
+workspace, pass `--userdata-dir` with that directory. The launcher adds
+Torch's DLLs and FFmpeg to the child process search path for this session.
+
+## Developer setup
+
+Use CPython 3.13 x64 on Windows. Download the official CUDA wheel linked
+in [requirements-modernization.txt](../../requirements-modernization.txt)
+and supply its path at install time. Keep the file outside Git.
+
+```powershell
+python -m venv .venv-modernization
+$wheel = Read-Host 'Path to the Torch wheel'
+.\tools\venv_install.ps1 -TorchWheel $wheel
+$python = '.\.venv-modernization\Scripts\python.exe'
+& $python main.py dev merge_large_files
+.\DeepFaceLive.bat
+```
+
+For video input, put standalone `ffmpeg.exe` and `ffprobe.exe` in
+`.local/ffmpeg/` or make them available on PATH. The first launch creates
+missing sample and animation directories. Existing directories are preserved.
+[DFM checkpoint conversion](DFM_CONTRACT.md) is optional.
+
+Keep the split files for verification. To rebuild in another venv, pass
+its Python executable via `-VenvPy`. When that environment already has
+the pinned Torch version the installer can run without `-TorchWheel`.
+Recreate a moved venv because it contains absolute interpreter paths.
+
+## Build a portable copy
+
+Run the builder in the same checkout. It uses the installed environment.
+
+```powershell
+& .\.venv-modernization\Scripts\python.exe build/windows/build_torch.py --ffmpeg-dir .local/ffmpeg --zip
+```
+
+This creates `dist/DeepFaceLive_Torch/` and the adjacent ZIP. Omit
+`--ffmpeg-dir` to use standalone binaries on PATH. For another build, append
+`--output dist/DeepFaceLive_Torch_next` or choose any new output name.
+An existing output is never cleared.
+
+The portable folder includes CPython, the runtime packages, the application,
+its bundled models and FFmpeg under `_internal/`. Extract the entire ZIP
+to a writable location before starting. Personal DFM models, live settings
+and test reports are excluded. Rebuild to pick up later source changes.
+
+## Tests
+
+```powershell
+& $python -m pytest -q tests
+& $python tools/smoke_test.py --out .smoke_out/plain
+& $python tools/smoke_test.py --torch-preload --out .smoke_out/preload
+& $python tools/smoke_test.py --stage S6 --torch-pipeline cuda --route insight --out .smoke_out/insight
+& $python tools/smoke_test.py --stage S6 --torch-pipeline cuda --route animator --out .smoke_out/animator
+```
+
+For the DFM route place a test model in `.smoke_userdata/dfm_models/` and
+use `--stage S6 --torch-pipeline cuda --route dfm`. Use `--torch-pipeline
+cpu --no-cuda` to check CPU processing. Tests read the project videos.
+Keep the test user directory separate from live application settings.
+
+S3 verifies actual provider execution. Torch preload makes the wheel's
+CUDA and cuDNN libraries available to the probe. A standalone ORT process
+can select CPU even when it lists CUDA. DirectML depends on the ORT build.
+The original GPU merger requires OpenCL. See the [numerical
+checks](PARITY_STRATEGY.md) and [verified configurations](PHASE1_STATE.md).

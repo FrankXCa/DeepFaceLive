@@ -56,9 +56,9 @@ class QXFixedLayeredImages(QXWidget):
         w = self._fwidth
         h = self._height
 
-        w_half = w /2
-        h_half = h /2
-        a = w/h
+        w_half = w / 2
+        h_half = h / 2
+        a = w / h
 
         for image, _ in self._images:
 
@@ -67,16 +67,16 @@ class QXFixedLayeredImages(QXWidget):
 
             if ap > a:
                 ph_fit = h * (a / ap)
-                rect = QRect(0, h_half-ph_fit/2, w, ph_fit )
+                rect = QRectF(0.0, h_half - ph_fit / 2.0, float(w), float(ph_fit))
             elif ap < a:
                 pw_fit = w * (ap / a)
-                rect = QRect(w_half-pw_fit/2, 0, pw_fit, h )
+                rect = QRectF(w_half - pw_fit / 2.0, 0.0, float(pw_fit), float(h))
             else:
-                rect = self.rect()
+                rect = QRectF(self.rect())
 
             if isinstance(image, QImage):
-                qp.drawImage(rect, image, image.rect())
+                qp.drawImage(rect, image, QRectF(image.rect()))
             elif isinstance(image, QPixmap):
-                qp.drawPixmap(rect, image, image.rect())
+                qp.drawPixmap(rect, image, QRectF(image.rect()))
 
         qp.end()

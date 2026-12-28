@@ -2,14 +2,13 @@ from pathlib import Path
 from typing import List
 
 from xlib.image import ImageProcessor
-from xlib.onnxruntime import (InferenceSession_with_device, ORTDeviceInfo,
-                              get_available_devices_info)
+from modelhub.runtime import Device, create_session, get_available_devices_info
 
 class InsightFace2D106:
     """
     arguments
 
-     device_info    ORTDeviceInfo
+     device_info    Device
 
         use InsightFace2D106.get_available_devices()
         to determine a list of avaliable devices accepted by model
@@ -19,10 +18,10 @@ class InsightFace2D106:
     """
 
     @staticmethod
-    def get_available_devices() -> List[ORTDeviceInfo]:
+    def get_available_devices() -> List[Device]:
         return get_available_devices_info()
 
-    def __init__(self, device_info : ORTDeviceInfo):
+    def __init__(self, device_info : Device):
         if device_info not in InsightFace2D106.get_available_devices():
             raise Exception(f'device_info {device_info} is not in available devices for InsightFace2D106')
 
@@ -30,7 +29,7 @@ class InsightFace2D106:
         if not path.exists():
             raise FileNotFoundError(f'{path} not found')
             
-        self._sess = sess = InferenceSession_with_device(str(path), device_info)
+        self._sess = sess = create_session(str(path), device_info)
         self._input_name = sess.get_inputs()[0].name
         self._input_width = 192
         self._input_height = 192

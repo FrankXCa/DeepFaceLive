@@ -6,7 +6,7 @@ from xlib import onnxruntime as lib_ort
 from xlib import path as lib_path
 from xlib.image import ImageProcessor
 from xlib.net import ThreadFileDownloader
-from xlib.onnxruntime.device import ORTDeviceInfo
+from modelhub.runtime import Device, create_session, get_available_devices_info
 
 
 class DFMModelInfo:
@@ -76,43 +76,33 @@ def get_available_models_info(models_path : Path) -> List[DFMModelInfo]:
 
     return dfm_models
 
-def get_available_devices() -> List[ORTDeviceInfo]:
+def get_available_devices() -> List[Device]:
     """
     """
-    return lib_ort.get_available_devices_info()
+    return get_available_devices_info()
 
 
 class DFMModel:
-    def __init__(self, model_path : Path, device : ORTDeviceInfo = None):
+    def __init__(self, model_path : Path, device : Device = None):
         if device is None:
             device = lib_ort.get_cpu_device_info()
         self._model_path = model_path
 
-        sess = self._sess = lib_ort.InferenceSession_with_device(str(model_path), device)
-
-        inputs = sess.get_inputs()
-
-        if len(inputs) == 0:
-            raise Exception(f'Invalid model {model_path}')
-        else:
-            if 'in_face' not in inputs[0].name:
-                raise Exception(f'Invalid model {model_path}')
-            else:
-                self._input_height, self._input_width = inputs[0].shape[1:3]
-                self._model_type = 1
-                if len(inputs) == 2:
-                    if 'morph_value' not in inputs[1].name:
-                        raise Exception(f'Invalid model {model_path}')
-                    self._model_type = 2
-                elif len(inputs) > 2:
-                    raise Exception(f'Invalid model {model_path}')
+        self._sess = create_session(model_path, device)
+        inputs = self._sess.get_inputs()
+        if (len(inputs) not in (1, 2) or 'in_face' not in inputs[0].name
+                or (len(inputs) == 2 and 'morph_value' not in inputs[1].name)):
+            raise ValueError('Expected a DFM face input and an optional morph value')
+        self._input_height, self._input_width = inputs[0].shape[1:3]
+        self._face_input = inputs[0].name
+        self._morph_input = inputs[1].name if len(inputs) == 2 else None
 
     def get_model_path(self) -> Path: return self._model_path
     def get_input_res(self) -> Tuple[int, int]:
         return self._input_width, self._input_height
 
     def has_morph_value(self) -> bool:
-        return self._model_type == 2
+        return self._morph_input is not None
 
     def convert(self, img, morph_factor=0.75):
         """
@@ -134,10 +124,10 @@ class DFMModel:
 
         img = ip.resize( (self._input_width,self._input_height) ).ch(3).to_ufloat32().get_image('NHWC')
 
-        if self._model_type == 1:
-            out_face_mask, out_celeb, out_celeb_mask = self._sess.run(None, {'in_face:0': img})
-        elif self._model_type == 2:
-            out_face_mask, out_celeb, out_celeb_mask = self._sess.run(None, {'in_face:0': img, 'morph_value:0':np.float32([morph_factor]) })
+        feed = {self._face_input: img}
+        if self.has_morph_value():
+            feed[self._morph_input] = np.float32([morph_factor])
+        out_face_mask, out_celeb, out_celeb_mask = self._sess.run(None, feed)
 
         out_celeb      = ImageProcessor(out_celeb).resize((W,H)).ch(3).to_dtype(dtype).get_image('NHWC')
         out_celeb_mask = ImageProcessor(out_celeb_mask).resize((W,H)).ch(1).to_dtype(dtype).get_image('NHWC')
@@ -169,9 +159,9 @@ class DFMModelInitializer:
         error : str = None
         dfm_model : DFMModel = None
 
-    def __init__(self, dfm_model_info : DFMModelInfo, device : ORTDeviceInfo = None ): self._gen = self._generator(dfm_model_info, device)
+    def __init__(self, dfm_model_info : DFMModelInfo, device : Device = None ): self._gen = self._generator(dfm_model_info, device)
     def process_events(self) -> 'DFMModelInitializer.Events': return next(self._gen)
-    def _generator(self, dfm_model_info : DFMModelInfo, device : ORTDeviceInfo = None) -> Iterator['DFMModelInitializer.Events']:
+    def _generator(self, dfm_model_info : DFMModelInfo, device : Device = None) -> Iterator['DFMModelInitializer.Events']:
         """
         Creates a generator object to initialize DFM model from provided parameters
 
@@ -240,13 +230,13 @@ class DFMModelInitializer:
 
             yield events
 
-def DFMModel_from_path(model_path : Path, device : ORTDeviceInfo = None) -> DFMModel:
+def DFMModel_from_path(model_path : Path, device : Device = None) -> DFMModel:
     """
     instantiates DFMModel
     """
-    return DFMModel(model_path=model_path, device=device, __check=1)
+    return DFMModel(model_path=model_path, device=device)
 
-def DFMModel_from_info(dfm_model_info : DFMModelInfo, device : ORTDeviceInfo = None) -> DFMModelInitializer:
+def DFMModel_from_info(dfm_model_info : DFMModelInfo, device : Device = None) -> DFMModelInitializer:
     """
     instantiates DFMModelInitializer
     """

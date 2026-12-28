@@ -3,6 +3,7 @@ import time
 import cv2
 import numexpr as ne
 import numpy as np
+from modelhub.runtime import DeviceSpec, torch_devices
 from xlib import avecl as lib_cl
 from xlib import os as lib_os
 from xlib.image import ImageProcessor
@@ -58,13 +59,17 @@ class FaceMergerWorker(BackendWorker):
 
 
         cs.device.enable()
-        cs.device.set_choices( ['CPU'] + lib_cl.get_available_devices_info(), none_choice_name='@misc.menu_select')
+        cs.device.set_choices(['CPU'] + lib_cl.get_available_devices_info() + torch_devices(),
+                              none_choice_name='@misc.menu_select')
         cs.device.select(state.device if state.device is not None else 'CPU')
 
     def on_cs_device(self, idxs, device : lib_cl.DeviceInfo):
         state, cs = self.get_state(), self.get_control_sheet()
         if device is not None and state.device == device:
-            if device != 'CPU':
+            if isinstance(device, DeviceSpec):
+                from modelhub.torch.merger import TorchMerger
+                self.torch_merger = TorchMerger(device)
+            elif device != 'CPU':
                 dev = lib_cl.get_device(device)
                 dev.set_target_memory_usage(mb=512)
                 lib_cl.set_default_device(dev)
@@ -352,10 +357,15 @@ class FaceMergerWorker(BackendWorker):
                                 aligned_to_source_uni_mat = aligned_to_source_uni_mat.to_exact_mat (face_width, face_height, frame_width, frame_height)
 
                                 do_color_compression = fsi_id == fsi_list_len-1
-                                if state.device == 'CPU':
-                                    merged_frame = self._merge_on_cpu(merged_frame, face_resolution, face_align_img, face_align_mask_img, face_align_lmrks_mask_img, face_swap_img, face_swap_mask_img, aligned_to_source_uni_mat, frame_width, frame_height, do_color_compression=do_color_compression )
+                                args = (merged_frame, face_resolution, face_align_img, face_align_mask_img,
+                                        face_align_lmrks_mask_img, face_swap_img, face_swap_mask_img,
+                                        aligned_to_source_uni_mat, frame_width, frame_height, do_color_compression)
+                                if isinstance(state.device, DeviceSpec):
+                                    merged_frame = self.torch_merger.merge(state, *args)
+                                elif state.device == 'CPU':
+                                    merged_frame = self._merge_on_cpu(*args)
                                 else:
-                                    merged_frame = self._merge_on_gpu(merged_frame, face_resolution, face_align_img, face_align_mask_img, face_align_lmrks_mask_img, face_swap_img, face_swap_mask_img, aligned_to_source_uni_mat, frame_width, frame_height, do_color_compression=do_color_compression )
+                                    merged_frame = self._merge_on_gpu(*args)
 
                     if has_merged_faces:
                         # keep image in float32 in order not to extra load FaceMerger

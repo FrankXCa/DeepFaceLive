@@ -4,8 +4,7 @@ from typing import List
 import numpy as np
 from xlib.file import SplittedFile
 from xlib.image import ImageProcessor
-from xlib.onnxruntime import (InferenceSession_with_device, ORTDeviceInfo,
-                              get_available_devices_info)
+from modelhub.runtime import Device, create_session, get_available_devices_info
 
 
 class LIA:
@@ -15,7 +14,7 @@ class LIA:
 
     arguments
 
-     device_info    ORTDeviceInfo
+     device_info    Device
 
         use LIA.get_available_devices()
         to determine a list of avaliable devices accepted by model
@@ -25,10 +24,10 @@ class LIA:
     """
 
     @staticmethod
-    def get_available_devices() -> List[ORTDeviceInfo]:
+    def get_available_devices() -> List[Device]:
         return get_available_devices_info()
 
-    def __init__(self, device_info : ORTDeviceInfo):
+    def __init__(self, device_info : Device):
         if device_info not in LIA.get_available_devices():
             raise Exception(f'device_info {device_info} is not in available devices for LIA')
         
@@ -37,7 +36,7 @@ class LIA:
         if not generator_path.exists():
             raise FileNotFoundError(f'{generator_path} not found')
             
-        self._generator = InferenceSession_with_device(str(generator_path), device_info)
+        self._generator = create_session(str(generator_path), device_info)
 
 
     def get_input_size(self):
