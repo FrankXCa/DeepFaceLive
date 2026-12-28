@@ -4,13 +4,23 @@ DeepFaceLive swaps faces and animates portraits in real time from a webcam,
 video file or image folder. Preview the result or capture it in OBS for
 streaming and video calls.
 
+[Getting started](#getting-started) · [Try a sample video](#try-a-swap-with-the-sample-video) · [Compatibility](#compatibility)
+
+![DeepFaceLive running Face swap (Insight) on Torch CPU with the source, aligned face, swapped face and merged frame visible](doc/torch/main-window.png)
+
+*Face swap (Insight) on Torch CPU, using `Woman1.mp4` and a portrait from
+another bundled clip. From left to right, the previews show the original
+frame, the aligned face with landmarks, the swapped face and the final blend.*
+
 ## Why this fork?
 
-This fork brings [iperov’s DeepFaceLive](https://github.com/iperov/DeepFaceLive)
-to PyTorch so one engine handles detection, landmarks, swapping, animation
-and blending on Windows and Linux. You can keep your existing models and
-familiar controls, choose a device once at startup and run without ONNX
-Runtime or OpenCL.
+If you’ve used [iperov’s DeepFaceLive](https://github.com/iperov/DeepFaceLive),
+the four-column layout and controls will look familiar. You can still adjust
+face alignment, masks and color transfer while watching the merged frame.
+
+This fork brings detection, landmarks, swapping, animation and blending
+into PyTorch on Windows and Linux. Choose a device once at startup and
+run [supported models](#compatibility) without ONNX Runtime or OpenCL.
 
 ## Choose a mode
 
@@ -33,10 +43,20 @@ models once. You’ll need Python 3.13 and PyTorch, plus `ffmpeg` and
 | Windows | [NVIDIA setup](docs/modernization/PHASE0_ENVIRONMENT.md#nvidia-setup-on-windows) | Double-click `DeepFaceLive.bat` |
 | Linux or WSL 2 | [Linux setup](build/linux/README.md) | Run `./DeepFaceLive.sh` |
 
+### Choose a device at startup
+
 The [launcher](docs/modernization/PHASE0_ENVIRONMENT.md#startup-settings)
-starts in English and initially prefers NVIDIA with PyTorch. Open the device list to pause the
-15-second countdown. Unavailable GPUs are grayed out. CPU remains available.
-**Save and start** remembers your choices.
+starts in English and initially prefers NVIDIA with PyTorch. On later
+launches, wait 15 seconds to reuse your settings or click **Start now**.
+
+| Start with saved settings | Change the device |
+| --- | --- |
+| ![Launcher counting down with NVIDIA selected and PyTorch enabled](doc/torch/launcher.png) | ![Device menu with NVIDIA and CPU available and AMD grayed out](doc/torch/devices.png) |
+
+Open the **Device** list to pause the countdown. In this example, AMD is
+unavailable, so you can choose NVIDIA or CPU. **Save and start** remembers
+your choice. If a saved GPU becomes unavailable, the launcher offers CPU
+for that session and keeps your GPU preference.
 
 ### Try a swap with the sample video
 
