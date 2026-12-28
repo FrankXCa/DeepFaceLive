@@ -174,15 +174,6 @@ class Localization:
                 'ja-JP' : 'カウントダウンを一時停止しました',
                 'de-DE' : 'Countdown pausiert'},
 
-    'QStartupDialog.nvidia':{
-                'en-US' : 'NVIDIA (default)',
-                'ru-RU' : 'NVIDIA (по умолчанию)',
-                'zh-CN' : 'NVIDIA（默认）',
-                'es-ES' : 'NVIDIA (predeterminada)',
-                'it-IT' : 'NVIDIA (predefinita)',
-                'ja-JP' : 'NVIDIA（既定）',
-                'de-DE' : 'NVIDIA (Standard)'},
-
     'QStartupDialog.amd':{
                 'en-US' : 'AMD (experimental)',
                 'ru-RU' : 'AMD (экспериментально)',

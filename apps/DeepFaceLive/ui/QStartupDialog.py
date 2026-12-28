@@ -76,7 +76,7 @@ class QStartupDialog(qtx.QDialog):
         self._device.setItemDelegate(qtx.QStyledItemDelegate(self._device))
         device_label.setBuddy(self._device)
         self._device.setAccessibleName(device_label.text())
-        self._device.addItem(self._text('nvidia'), 'NVIDIA')
+        self._device.addItem('NVIDIA', 'NVIDIA')
         self._device.addItem(self._text('amd'), 'AMD')
         self._device.addItem('CPU', 'CPU')
         self._device.activated.connect(self._select_device)

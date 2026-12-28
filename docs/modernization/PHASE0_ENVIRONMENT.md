@@ -15,7 +15,8 @@ also changes the next startup dialog. After 15 seconds the application
 starts with the saved options for this workspace. Click **Start now** or
 press Enter to skip the wait.
 
-- **Device** selects **NVIDIA** (default), **AMD** (experimental) or **CPU**.
+- **Device** shows the selection for this launch. Choose **NVIDIA**,
+  **AMD** (experimental) or **CPU**. The first launch prefers NVIDIA.
   The launcher selects the matching devices in the processing panels.
   GPUs unavailable to the current engine appear in gray and cannot be
   selected. CPU is always selectable. If your saved GPU is unavailable,

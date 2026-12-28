@@ -65,7 +65,7 @@ specific interpreter, set `DFL_PYTHON` to its executable path. Use
 `./DeepFaceLive.sh --no-cuda` to hide both CUDA and ROCm devices.
 
 On a Linux desktop or WSLg, `./DeepFaceLive.sh` opens the same startup
-dialog as the Windows launcher. The first launch uses English and
+dialog as the Windows launcher. The first launch uses English and prefers
 **NVIDIA** with Torch. Wait 15 seconds to reuse the current settings, or
 select **NVIDIA**, **AMD** or **CPU** to pause the countdown.
 **Disable Torch** selects the original ONNX Runtime engine when installed.
