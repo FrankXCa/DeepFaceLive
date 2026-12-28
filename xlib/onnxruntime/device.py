@@ -1,9 +1,8 @@
 import ctypes
 import itertools
 import os
+from importlib.util import find_spec
 from typing import List
-
-import onnxruntime as rt
 
 from .. import appargs as lib_appargs
 
@@ -67,6 +66,10 @@ class ORTDeviceInfo:
 
 _ort_devices_info = None
 
+def is_available():
+    return not lib_appargs.get_arg_bool('TORCH_ONLY') and find_spec('onnxruntime') is not None
+
+
 def get_cpu_device_info() -> ORTDeviceInfo:
     return ORTDeviceInfo(index=-1, execution_provider='CPUExecutionProvider', name='CPU', total_memory=0, free_memory=0)
 
@@ -74,8 +77,10 @@ def get_available_devices_info(include_cpu=True, cpu_only=False) -> List[ORTDevi
     """
     returns a list of available ORTDeviceInfo
     """
+    if not is_available():
+        return []
     devices = []
-    if not cpu_only: 
+    if not cpu_only:
         global _ort_devices_info
         if _ort_devices_info is None:
             _initialize_ort_devices_info()
@@ -102,6 +107,7 @@ def _initialize_ort_devices_info():
     Using only python ctypes and default lib provided with NVIDIA drivers.
     """
     if int(os.environ.get('ORT_DEVICES_INITIALIZED', 0)) == 0:
+        import onnxruntime as rt
         os.environ['ORT_DEVICES_INITIALIZED'] = '1'
         os.environ['ORT_DEVICES_COUNT'] = '0'
 
@@ -184,5 +190,3 @@ def _initialize_ort_devices_info():
             os.environ[f'ORT_DEVICE_{i}_NAME'] = device['name']
             os.environ[f'ORT_DEVICE_{i}_TOTAL_MEM'] = str(device['total_mem'])
             os.environ[f'ORT_DEVICE_{i}_FREE_MEM'] = str(device['free_mem'])
-        
-_initialize_ort_devices_info()

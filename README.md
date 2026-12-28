@@ -14,6 +14,10 @@
 Torch CPU and NVIDIA CUDA have been tested on Windows and Linux under WSL 2.
 Use [DeepFaceLive.bat on Windows](docs/modernization/PHASE0_ENVIRONMENT.md)
 or [DeepFaceLive.sh on Linux](build/linux/README.md).
+Both launchers accept `--torch-only` to skip ONNX Runtime and
+`--dfm-cuda-graph` for optional NVIDIA DFM acceleration.
+Torch can open original DFM files directly. [Preconverting models](docs/modernization/DFM_CONTRACT.md#checkpoints)
+can shorten model loading.
 
 **AMD ROCm is experimental and has not been tested on AMD hardware.**
 Only device selection and fallback have been simulated for ROCm.

@@ -27,6 +27,10 @@ python3.13 -m venv .venv-linux
 python -m pip install -r requirements-modernization.txt
 ```
 
+For a smaller runtime without ONNX Runtime or development dependencies,
+use `python -m pip install -r requirements-torch.txt` in place of the
+requirements command above. It includes the ONNX parser for original model files.
+
 Install **one** PyTorch build. For NVIDIA with a compatible driver, first
 check that `nvidia-smi` works in Linux. On WSL 2, follow the
 [NVIDIA WSL guide](https://docs.nvidia.com/cuda/wsl-user-guide/index.html).
@@ -65,6 +69,13 @@ The default workspace is `userdata/`. Put a local `.dfm` in
 and choose **Torch CPU** or **Torch CUDA** in the detector, marker, DFM
 swapper and merger panels. Select the local model in the DFM panel.
 Torch merging works without OpenCL.
+
+Use `./DeepFaceLive.sh --torch-only` to skip ONNX Runtime in an existing
+installation. Add `--dfm-cuda-graph` to try graph replay for single-crop
+DFM inference on NVIDIA. CPU and ROCm keep their regular Torch execution.
+After assembling the models, `python -m tools.convert_dfm --bundled` can
+[prepare Torch checkpoints](../../docs/modernization/DFM_CONTRACT.md#checkpoints)
+for faster loading.
 
 When sharing a checkout with Windows, use a separate workspace to keep
 saved paths and settings independent.

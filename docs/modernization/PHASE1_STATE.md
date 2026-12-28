@@ -1,7 +1,8 @@
 # Modernization status
 
 The application retains its original workers, shared memory, control sheets
-and ONNX Runtime, OpenCV and OpenCL choices. Select **Torch CPU** or
+and the original OpenCV and OpenCL choices. ONNX Runtime is optional.
+Select **Torch CPU** or
 **Torch CUDA** separately in the detector, marker, DFM, InsightFace,
 animator and merger panels. OpenCV LBF stays on CPU. Torch uses FP32,
 including IEEE convolution and matrix multiplication on CUDA.
@@ -13,14 +14,14 @@ including IEEE convolution and matrix multiplication on CUDA.
 | AMD ROCm | **Not tested on AMD hardware.** Simulations cover device discovery, indexing and CPU fallback. Model inference, numerical accuracy and performance on AMD GPUs remain unverified. |
 | Setup | Rebuilt a separate venv from the pinned requirements and local CUDA wheel. All 29 package versions matched. Reconstructed the split assets in a separate source copy. |
 | Automated tests | 51 passed, including worker behavior, both DFM input types, both mask layouts, initial setup and portable package contents. |
-| Portable ZIP | Extracted under a path with spaces and non-ASCII characters. The launcher created its own settings in an offscreen Qt session. Bundled FFmpeg decoded a sample. Torch CPU and CUDA ran DFM inference. The CUDA worker pipeline processed 12/12 frames through composition. Tested on the build machine. |
+| Earlier portable ZIP | Extracted under a path with spaces and non-ASCII characters. The launcher created its own settings in an offscreen Qt session. Bundled FFmpeg decoded a sample. Torch CPU and CUDA ran DFM inference. The CUDA worker pipeline processed 12/12 frames through composition. Tested on the build machine. |
 | Smoke | S1–S7 passed in plain and Torch-preloaded modes. Preloaded ORT ran the Add probe on CUDA in both the parent and the spawned child. |
 | Recorded stages | 27/27 each for Torch CPU, Torch CUDA, Torch inference with the original merger, original inference with the Torch merger, repeated reference and echo. |
 | Composition | Each of the two reference paths passed 5,184 complete settings and 150 isolated mask and warp checks on two sample crops. |
 | Live controls | S6 checked ordered packets, detection, alignment, swap and settings. DFM passed 30 Torch CUDA frames, 12 Torch CPU frames and 6 frames after switching back to the original runtime. InsightFace and the separate LIA output route passed 9 CUDA frames each. |
 
 The [stage tests](PARITY_STRATEGY.md) cover two repository clips, one
-synthetic sequence and a local trained DFM. When no DFM is present the
+synthetic sequence and two local trained DFMs tested separately. When no DFM is present the
 three fixtures produce 18 passes and 9 explicit skips in the echo test.
 A trained morph DFM and DirectML hardware have not been validated.
 Keep the original runtime for other model graphs and device classes.
@@ -58,26 +59,66 @@ was skipped. The Torch merger worked without it. Physical camera input
 and a native Linux desktop outside WSL remain unverified.
 **AMD ROCm has not been tested on AMD hardware.**
 
+## Torch inference and model loading
+
+The full installation supports switching back to ONNX Runtime. The smaller
+[requirements file](../../requirements-torch.txt) omits that runtime.
+Both installations can read original DFM and ONNX weights. A Torch-only
+launch skips provider discovery. In a mixed launch the parent discovers
+providers once and passes the device list to its workers.
+
+On Windows, two trained single-input DFMs each passed all 27 recorded
+stages on both CPU and CUDA. The importer handles the `Reciprocal` operator
+in one of these models. A generated model exercises changes to a morph
+input. The two-pass tests compare the second input, both retained masks
+and the final face against two separate FP32 calls. They cover both byte
+and float input, resized crops and multiple faces.
+
+The [checkpoint converter](DFM_CONTRACT.md#checkpoints) can prepare the
+bundled models as well as a DFM. Torch reuses the InsightFace identity
+projection from the imported weights. This saves a second read of the
+swap model. A Windows environment without ONNX Runtime passed the DFM,
+InsightFace and animator worker routes with original model files.
+With all checkpoints prepared, a Windows installation without either
+ONNX package passed 27/27 stages on CPU and 27/27 on CUDA. It also ran
+the DFM, InsightFace and animator routes in the worker processes.
+
+On WSL 2, a fresh Torch installation without ONNX Runtime launched all
+eight workers and shut down cleanly. The original DFM on CUDA and its
+checkpoint on CPU and CUDA Graph each passed 27/27 stages. The checkpoint
+runs did not import the ONNX parser. DFM processed 12/12 frames each on
+CPU and CUDA. InsightFace and the separate LIA route each processed
+12/12 frames on CUDA.
+
 ## Performance decisions
 
-The profiler records synchronous worker times and a separate frame's tensor
-copies and shared-memory traffic. S6 records elapsed time from the source
-ring to the final ring, including queueing. Neither measures display FPS.
+The profiler times the workers sequentially and measures tensor copies and
+shared-memory traffic on a separate frame. S6 measures elapsed time between
+the source and output rings, including queueing. Neither measures display
+FPS. The worker layout is unchanged. Bilinear face and mask sampling share
+a grid.
 
-Bilinear face and mask sampling now share a grid. The isolated test reduced
-median merger latency across three paired runs while preserving the pixels.
-End-to-end timing varied, so the process layout is unchanged. DFM remains
-the largest measured stage in the two-pass test.
-
-Buffer reuse, pinned input and packed outputs did not provide a consistent
-enough improvement to change the application. Pairing two DFM crops was
-slower than running them separately. Keeping the intermediate two-pass crop
-on the GPU changed the synthetic masks, so the original conversion remains.
-CUDA graph replay preserved
-the fixed-shape outputs but had variable tail latency. FP16 produced
-non-finite values and BF16 failed mask checks. Compilation could not run
-without Triton in this environment. The application keeps these experiments
-out of the live path.
+- Two-pass DFM skips the unused network outputs. For an 8-bit crop matching
+  the model dimensions, the first face stays on the device and goes through
+  the same byte truncation and normalization. In the single-input test this
+  reduced host-to-device transfers from two to one and device-to-host
+  transfers from six to three. When resizing is necessary, OpenCV still
+  handles the intermediate image.
+- An 8-bit output matching the crop size takes one byte per component
+  across the GPU-to-host boundary, down from four. This also applies to
+  single-pass inference.
+- Unmasked 8-bit BGR gamma correction uses a per-channel lookup table.
+  All 400 slider positions matched the previous calculation.
+- CUDA graph replay is opt-in with `--dfm-cuda-graph`. It uses fixed-size
+  NVIDIA inputs and separate captures for the outputs of each pass. An
+  unsupported capture warns once and returns to regular Torch execution.
+  Capture takes time and retains buffers, so test it with the intended model.
+- Reusing input buffers, pinned input, packed outputs and batching did not
+  show a consistent advantage. FP16 produced non-finite values. BF16 and
+  some mixed-precision variants failed the two-pass mask checks.
+  `torch.compile` ran in a separate environment with Triton, but startup
+  was slow and automatic layout changes greatly increased memory use on
+  one model. These experiments remain outside the application.
 
 See [setup](PHASE0_ENVIRONMENT.md), [DFM](DFM_CONTRACT.md),
 [merger semantics](MERGER_SEMANTICS.md) and [the plan](IMPLEMENTATION_PLAN.md).

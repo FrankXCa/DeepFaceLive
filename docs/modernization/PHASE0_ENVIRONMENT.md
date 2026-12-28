@@ -12,12 +12,26 @@ To try the DFM workflow, put a local `.dfm` file in
 `userdata/dfm_models/` before starting. In File Source, select video mode
 and open `userdata/samples/Woman1.mp4`. Choose **Torch CUDA**,
 **Torch ROCm** or **Torch CPU** in the detector, marker, DFM swapper and merger panels,
-then select the model in the DFM panel. The original device choices remain
-available.
+then select the model in the DFM panel. The full installation also offers
+the original inference devices.
 
 Use `.\DeepFaceLive.bat --no-cuda` to hide both CUDA and ROCm devices. To keep using an existing
 workspace, pass `--userdata-dir` with that directory. The launcher adds
 Torch's DLLs and FFmpeg to the child process search path for this session.
+
+### Torch options
+
+- Run `.\DeepFaceLive.bat --torch-only` to skip ONNX Runtime discovery and
+  show only Torch neural inference devices. Select a Torch device in each
+  panel if you previously used an original provider. OpenCV LBF and the
+  existing merger options remain available.
+- For a single DFM crop on NVIDIA, try
+  `.\DeepFaceLive.bat --torch-only --dfm-cuda-graph`. The first call for a
+  new pass configuration captures the graph and reserves GPU memory.
+  Compare steady performance after warmup. Omit `--dfm-cuda-graph` to return
+  to regular FP32 execution. This option has no effect on CPU, ROCm or ORT.
+- A configured checkout needs no ZIP. A fresh source download still requires
+  Python packages, the assembled models and FFmpeg for video.
 
 ## AMD GPUs
 
@@ -44,6 +58,15 @@ $wheel = Read-Host 'Path to the Torch wheel'
 $python = '.\.venv-modernization\Scripts\python.exe'
 & $python main.py dev merge_large_files
 .\DeepFaceLive.bat
+```
+
+To omit ONNX Runtime from a fresh Windows environment, replace the
+installer line above with the following command. The smaller requirements
+file includes the ONNX parser for original model files. Use the full
+requirements for the original backends, reference tests or portable builder.
+
+```powershell
+.\tools\venv_install.ps1 -TorchWheel $wheel -Requirements .\requirements-torch.txt
 ```
 
 For video input, put standalone `ffmpeg.exe` and `ffprobe.exe` in

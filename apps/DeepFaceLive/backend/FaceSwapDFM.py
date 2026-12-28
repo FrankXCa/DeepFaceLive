@@ -82,6 +82,8 @@ class FaceSwapDFMWorker(BackendWorker):
         state, cs = self.get_state(), self.get_control_sheet()
 
         if state.model == model:
+            # Models compare by name. Resolve the path in the current workspace.
+            state.model = model
             state.model_state = state.models_state[model.get_name()] = state.models_state.get(model.get_name(), ModelState())
             self.dfm_model_initializer = DFLive.DFMModel_from_info(state.model, state.device)
             self.set_busy(True)
@@ -320,12 +322,9 @@ class FaceSwapDFMWorker(BackendWorker):
                                 fai_ip.gamma(pre_gamma_red, pre_gamma_green, pre_gamma_blue)
                             face_align_image = fai_ip.get_image('HWC')
 
-                            celeb_face, celeb_face_mask_img, face_align_mask_img = dfm_model.convert(face_align_image, morph_factor=model_state.morph_factor)
+                            celeb_face, celeb_face_mask_img, face_align_mask_img = dfm_model.convert(
+                                face_align_image, morph_factor=model_state.morph_factor, two_pass=model_state.two_pass)
                             celeb_face, celeb_face_mask_img, face_align_mask_img = celeb_face[0], celeb_face_mask_img[0], face_align_mask_img[0]
-
-                            if model_state.two_pass:
-                                celeb_face, celeb_face_mask_img, _ = dfm_model.convert(celeb_face, morph_factor=model_state.morph_factor)
-                                celeb_face, celeb_face_mask_img = celeb_face[0], celeb_face_mask_img[0]
 
                             if post_gamma_red != 1.0 or post_gamma_blue != 1.0 or post_gamma_green != 1.0:
                                 celeb_face = ImageProcessor(celeb_face).gamma(post_gamma_red, post_gamma_blue, post_gamma_green).get_image('HWC')

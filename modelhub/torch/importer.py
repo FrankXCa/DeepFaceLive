@@ -66,7 +66,8 @@ class _Builder:
         x, *rest = args
         if op == 'Identity':
             return x
-        if op in ('Add', 'Sub', 'Mul', 'Sqrt', 'Pow', 'MatMul', 'Relu', 'Tanh', 'Sigmoid', 'Neg'):
+        if op in ('Add', 'Sub', 'Mul', 'Sqrt', 'Reciprocal', 'Pow', 'MatMul',
+                  'Relu', 'Tanh', 'Sigmoid', 'Neg'):
             return emit(op.lower(), *args)
         if op == 'Div':
             return emit('div', *args, rounding_mode=None if x.is_floating_point() else 'trunc')
@@ -187,6 +188,10 @@ def import_model(path):
     names = [v.name for v in graph.output]
     with path.open('rb') as f:
         digest = hashlib.file_digest(f, 'sha256').hexdigest()
-    return dict(format=1, sha256=digest, inputs=inputs, outputs=names,
-                results=[builder.key(values[name]) for name in names],
-                weights=builder.weights, layers=builder.layers)
+    model = dict(format=1, sha256=digest, inputs=inputs, outputs=names,
+                 results=[builder.key(values[name]) for name in names],
+                 weights=builder.weights, layers=builder.layers)
+    if path.name == 'inswapper_128.onnx':
+        # The identity projection is an initializer outside the inference graph.
+        model['identity_map'] = values[graph.initializer[-1].name]
+    return model

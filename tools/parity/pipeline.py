@@ -208,6 +208,11 @@ class Pipeline:
         for i, (_, outputs) in enumerate(trace.calls, 1):
             for name, value in zip(('source_mask', 'face', 'celeb_mask'), outputs):
                 record('T4', f'{tag}.pass{i}.{name}', value)
+        if hasattr(model._sess, 'run_dfm'):
+            # T4 needs both masks on both passes. Use the optimized worker
+            # without the trace for T5 onward, including its on-device conversion.
+            swapped = self.tick(FaceSwapDFMWorker, frame, SimpleNamespace(model_state=dfm_settings()),
+                                dfm_model=model, dfm_model_initializer=None)
         face = swapped.get_face_swap_info_list()[0]
         crop = swapped.get_image(face.face_swap_image_name)
         record('T5', tag + '.face_u8', crop)

@@ -36,7 +36,8 @@ def copy_runtime(target):
         '.\nDLLs\nLib\nLib\\site-packages\n..\\DeepFaceLive\nimport site\n', encoding='ascii')
 
     # Use wheel inventories to avoid copying the build machine's scripts and caches.
-    requirements = (ROOT / 'requirements-modernization.txt').read_text(encoding='utf8')
+    requirements = '\n'.join((ROOT / name).read_text(encoding='utf8')
+                             for name in ('requirements-torch.txt', 'requirements-modernization.txt'))
     packages = ['torch']
     for line in requirements.split('# dev/test only')[0].splitlines():
         name, sep, pin = line.strip().partition('==')

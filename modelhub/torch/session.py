@@ -10,7 +10,10 @@ import torch
 
 from xlib import appargs
 from xlib.file import SplittedFile
-from .graph import build_module
+from .graph import build_module, capture_cuda_graph, select_outputs
+
+
+NATIVE_DETECTORS = ('CenterFace.onnx', 'S3FD.onnx')
 
 
 @dataclass
@@ -65,22 +68,26 @@ def load_checkpoint(path):
         if checkpoint['format'] != 1:
             raise ValueError('Unsupported Torch checkpoint version')
         return checkpoint
-    cached = path.with_suffix('.dfm.pt')
-    if path.suffix.lower() == '.dfm' and cached.is_file():
+    cached = path.with_suffix(path.suffix.lower() + '.pt')
+    if cached.is_file():
         checkpoint = load_checkpoint(cached)
         with path.open('rb') as f:
             if hashlib.file_digest(f, 'sha256').hexdigest() == checkpoint['sha256']:
                 return checkpoint
-        warnings.warn('DFM checkpoint out of date, importing the current model', RuntimeWarning)
+        warnings.warn('Torch checkpoint out of date, importing the current model', RuntimeWarning)
     from .importer import import_model
     return import_model(path)
+
+
+def _to_uint8(value):
+    return (value * 255).clamp_(0, 255).to(torch.uint8)
 
 
 class TorchSession:
     def __init__(self, path, spec):
         path = Path(path)
         self.device = torch_device(spec)
-        if path.name in ('CenterFace.onnx', 'S3FD.onnx'):
+        if path.name in NATIVE_DETECTORS:
             net, names = _detector(path.stem)
             self.inputs = [TensorInfo('in', (0, 3, 0, 0))]
         else:
@@ -88,8 +95,16 @@ class TorchSession:
             self.inputs = [TensorInfo(*entry) for entry in data['inputs']]
             names = data['outputs']
             net = build_module(data)
+            if 'identity_map' in data:
+                self.identity_map = data['identity_map'].numpy()
         self.net = net.to(self.device).requires_grad_(False)
         self.outputs = [TensorInfo(n) for n in names]
+        self._output_names = tuple(names)
+        self._subgraphs = {}
+        self._is_dfm = 'in_face' in self.inputs[0].name
+        use_graphs = (self._is_dfm and self.device.type == 'cuda' and not torch.version.hip
+                      and appargs.get_arg_bool('DFM_CUDA_GRAPH'))
+        self._cuda_graphs = {} if use_graphs else None
 
     def get_inputs(self):
         return self.inputs
@@ -97,15 +112,76 @@ class TorchSession:
     def get_outputs(self):
         return self.outputs
 
+    def _inputs(self, feed):
+        return [torch.as_tensor(np.ascontiguousarray(feed[item.name]), device=self.device)
+                for item in self.inputs]
+
+    def _forward(self, requested, args):
+        net = self.net
+        if requested != self._output_names:
+            if not isinstance(net, torch.fx.GraphModule):
+                outputs = dict(zip(self._output_names, net(*args), strict=True))
+                return [outputs[name] for name in requested]
+            if requested not in self._subgraphs:
+                indices = [self._output_names.index(name) for name in requested]
+                self._subgraphs[requested] = select_outputs(net, indices)
+            net = self._subgraphs[requested]
+
+        if self._is_dfm and len(args[0]) > 1:
+            # Graph replay reuses its output buffers. Keep batch results independent.
+            parts = [net(row, *args[1:]) for row in args[0].split(1)]
+            return [torch.cat(group) for group in zip(*parts)]
+        if self._cuda_graphs is not None:
+            # A singleton batch may have a zero stride. It can change cuDNN's
+            # convolution algorithm even when the pixel values are identical.
+            key = (requested, args[0].stride())
+            if key not in self._cuda_graphs:
+                try:
+                    with torch.cuda.device(self.device):
+                        self._cuda_graphs[key] = capture_cuda_graph(net, args)
+                except RuntimeError as error:
+                    self._cuda_graphs = None
+                    warnings.warn(f'DFM CUDA graph unavailable, using eager Torch: {error}', RuntimeWarning)
+                    return net(*args)
+            net = self._cuda_graphs[key]
+        return net(*args)
+
+    @staticmethod
+    def _arrays(values, byte_size=None):
+        arrays = []
+        for value in values:
+            value = value.float()
+            if byte_size is not None and value.shape[1:3] == byte_size:
+                value = _to_uint8(value)
+            arrays.append(value.contiguous().cpu().numpy())
+        return arrays
+
     @torch.inference_mode()
     def run(self, names, feed):
-        args = [torch.as_tensor(np.ascontiguousarray(feed[item.name]), device=self.device)
-                for item in self.inputs]
-        if 'in_face' in self.inputs[0].name and len(args[0]) > 1:
-            # DFM shape subgraphs are specialized to one crop, as in the live worker.
-            parts = [self.net(row, *args[1:]) for row in args[0].split(1)]
-            values = [torch.cat(group) for group in zip(*parts)]
+        requested = tuple(names) if names else self._output_names
+        return self._arrays(self._forward(requested, self._inputs(feed)))
+
+    @torch.inference_mode()
+    def run_dfm(self, feed, crop_size, dtype, prepare_second):
+        """Run one or two DFM passes and transfer only the requested image data."""
+        args = self._inputs(feed)
+        if prepare_second is None:
+            values = self._forward(self._output_names, args)
         else:
-            values = self.net(*args)
-        outputs = {item.name: value for item, value in zip(self.outputs, values, strict=True)}
-        return [outputs[name].float().cpu().contiguous().numpy() for name in (names or outputs)]
+            # Keep the first source mask and the last face and celebrity mask.
+            source, first = self._forward(self._output_names[:2], args)
+            first = first.float().contiguous()
+            if first.shape != args[0].shape or first.shape[1:3] != crop_size:
+                image = prepare_second(first.cpu().numpy())
+                first = torch.as_tensor(np.ascontiguousarray(image), device=self.device)
+            elif dtype == np.uint8:
+                # Use float32 division to match ImageProcessor between passes.
+                first = _to_uint8(first).float().div_(first.new_full((), 255.))
+            args[0] = first
+            face, celeb = self._forward(self._output_names[1:], args)
+            values = source, face, celeb
+
+        # Resizing requires the original floats. Convert native-size outputs
+        # to bytes before copying them back from the GPU.
+        byte_size = crop_size if dtype == np.uint8 and self.device.type == 'cuda' else None
+        return self._arrays(values, byte_size)

@@ -47,7 +47,8 @@ def _depth_to_space(x, *, block):
 
 OPS = {
     'add': torch.add, 'sub': torch.sub, 'mul': torch.mul, 'div': torch.div,
-    'sqrt': torch.sqrt, 'pow': torch.pow, 'matmul': torch.matmul, 'neg': torch.neg,
+    'sqrt': torch.sqrt, 'reciprocal': torch.reciprocal, 'pow': torch.pow,
+    'matmul': torch.matmul, 'neg': torch.neg,
     'relu': torch.relu, 'tanh': torch.tanh, 'sigmoid': torch.sigmoid,
     'leaky_relu': F.leaky_relu, 'prelu': F.prelu, 'linear': F.linear,
     'conv2d': F.conv2d, 'conv_transpose2d': F.conv_transpose2d,
@@ -74,3 +75,33 @@ def build_module(checkpoint):
         values[key] = graph.call_function(OPS[op], operands, kwargs)
     graph.output(tuple(values[i] for i in checkpoint['results']))
     return torch.fx.GraphModule(root, graph).eval()
+
+
+def select_outputs(net, indices):
+    """Share weights with net and omit branches that only feed unused outputs."""
+    graph = torch.fx.Graph()
+    outputs = graph.graph_copy(net.graph, {})
+    graph.output(tuple(outputs[i] for i in indices))
+    graph.eliminate_dead_code()
+    return torch.fx.GraphModule(net, graph).eval()
+
+
+def capture_cuda_graph(net, args):
+    """Prepare a single fixed-shape graph. The result buffers are reused."""
+    args = tuple(x.clone() for x in args)
+    stream = torch.cuda.Stream()
+    stream.wait_stream(torch.cuda.current_stream())
+    with torch.cuda.stream(stream):
+        for _ in range(3):
+            net(*args)
+    torch.cuda.current_stream().wait_stream(stream)
+    graph = torch.cuda.CUDAGraph()
+    with torch.cuda.graph(graph, stream=stream):
+        values = net(*args)
+
+    def replay(*images):
+        for buf, image in zip(args, images, strict=True):
+            buf.copy_(image)
+        graph.replay()
+        return values
+    return replay

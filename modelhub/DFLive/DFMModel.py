@@ -6,7 +6,7 @@ from xlib import onnxruntime as lib_ort
 from xlib import path as lib_path
 from xlib.image import ImageProcessor
 from xlib.net import ThreadFileDownloader
-from modelhub.runtime import Device, create_session, get_available_devices_info
+from modelhub.runtime import Device, DeviceSpec, create_session, get_available_devices_info
 
 
 class DFMModelInfo:
@@ -85,7 +85,7 @@ def get_available_devices() -> List[Device]:
 class DFMModel:
     def __init__(self, model_path : Path, device : Device = None):
         if device is None:
-            device = lib_ort.get_cpu_device_info()
+            device = lib_ort.get_cpu_device_info() if lib_ort.is_available() else DeviceSpec('torch', 'cpu')
         self._model_path = model_path
 
         self._sess = create_session(model_path, device)
@@ -104,37 +104,34 @@ class DFMModel:
     def has_morph_value(self) -> bool:
         return self._morph_input is not None
 
-    def convert(self, img, morph_factor=0.75):
-        """
-         img    np.ndarray  HW,HWC,NHWC uint8,float32
-
-         morph_factor   float   used if model supports it
-
-        returns
-
-         img        NHW3  same dtype as img
-         celeb_mask NHW1  same dtype as img
-         face_mask  NHW1  same dtype as img
-        """
-
+    def convert(self, img, morph_factor=0.75, *, two_pass=False):
+        """Return NHWC face, celebrity mask and source mask at the input size and dtype."""
         ip = ImageProcessor(img)
-
-        N,H,W,C = ip.get_dims()
+        _, height, width, _ = ip.get_dims()
         dtype = ip.get_dtype()
 
-        img = ip.resize( (self._input_width,self._input_height) ).ch(3).to_ufloat32().get_image('NHWC')
+        def prepare(image):
+            return image.resize(self.get_input_res()).ch(3).to_ufloat32().get_image('NHWC')
 
-        feed = {self._face_input: img}
+        def restore(array, channels):
+            return ImageProcessor(array).resize((width, height)).ch(channels).to_dtype(dtype).get_image('NHWC')
+
+        feed = {self._face_input: prepare(ip)}
         if self.has_morph_value():
             feed[self._morph_input] = np.float32([morph_factor])
-        out_face_mask, out_celeb, out_celeb_mask = self._sess.run(None, feed)
 
-        out_celeb      = ImageProcessor(out_celeb).resize((W,H)).ch(3).to_dtype(dtype).get_image('NHWC')
-        out_celeb_mask = ImageProcessor(out_celeb_mask).resize((W,H)).ch(1).to_dtype(dtype).get_image('NHWC')
-        out_face_mask  = ImageProcessor(out_face_mask).resize((W,H)).ch(1).to_dtype(dtype).get_image('NHWC')
+        def prepare_second(first):
+            return prepare(ImageProcessor(restore(first, 3)))
 
-        return out_celeb, out_celeb_mask, out_face_mask
-
+        if hasattr(self._sess, 'run_dfm'):
+            source, face, celeb = self._sess.run_dfm(feed, (height, width), dtype,
+                                                     prepare_second if two_pass else None)
+        else:
+            source, face, celeb = self._sess.run(None, feed)
+            if two_pass:
+                feed[self._face_input] = prepare_second(face)
+                _, face, celeb = self._sess.run(None, feed)
+        return restore(face, 3), restore(celeb, 1), restore(source, 1)
 
 
 class DFMModelInitializer:

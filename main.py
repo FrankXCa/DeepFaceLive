@@ -42,6 +42,12 @@ def main():
                 if source.is_dir() and not (userdata_path / name).exists():
                     copytree(source, userdata_path / name)
         lib_appargs.set_arg_bool('NO_CUDA', args.no_cuda)
+        lib_appargs.set_arg_bool('DFM_CUDA_GRAPH', args.dfm_cuda_graph)
+        lib_appargs.set_arg_bool('TORCH_ONLY', args.torch_only)
+
+        # Probe the optional legacy providers once. Workers inherit the list.
+        from xlib import onnxruntime as ort
+        ort.get_available_devices_info()
 
         print('Running DeepFaceLive.')
         from apps.DeepFaceLive.DeepFaceLiveApp import DeepFaceLiveApp
@@ -51,6 +57,10 @@ def main():
     p.add_argument('--userdata-dir', default=default_userdata, action=fixPathAction,
                    help="Workspace directory (default: userdata alongside main.py).")
     p.add_argument('--no-cuda', action="store_true", default=False, help="Disable CUDA and ROCm devices.")
+    p.add_argument('--torch-only', action='store_true',
+                   help="Use Torch for neural inference without loading ONNX Runtime.")
+    p.add_argument('--dfm-cuda-graph', action='store_true',
+                   help="Replay fixed-size Torch DFM inference with CUDA graphs on NVIDIA GPUs.")
     p.set_defaults(func=run_DeepFaceLive)
 
     dev_parser = subparsers.add_parser("dev")

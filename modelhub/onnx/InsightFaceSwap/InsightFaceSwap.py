@@ -6,9 +6,6 @@ from xlib.file import SplittedFile
 from xlib.image import ImageProcessor
 from modelhub.runtime import Device, create_session, get_available_devices_info
 
-import cv2 
-import onnx
-from onnx import numpy_helper
 
 class InsightFaceSwap:
     """
@@ -45,8 +42,12 @@ class InsightFaceSwap:
         self._sess_swap = create_session(str(inswapper_path), device_info)
         self._sess_rec =  create_session(str(w600k_path), device_info)
         
-        swap_onnx_model = onnx.load(str(inswapper_path))
-        self._emap = numpy_helper.to_array(swap_onnx_model.graph.initializer[-1])
+        if hasattr(self._sess_swap, 'identity_map'):
+            self._emap = self._sess_swap.identity_map
+        else:
+            import onnx
+            model = onnx.load(inswapper_path, load_external_data=False)
+            self._emap = onnx.numpy_helper.to_array(model.graph.initializer[-1])
     
     def get_input_size(self):
         """

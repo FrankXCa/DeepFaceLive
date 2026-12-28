@@ -11,6 +11,7 @@ import numpy as np
 import torch
 
 from modelhub.runtime import DeviceSpec
+from modelhub.torch.graph import capture_cuda_graph
 from modelhub.torch.session import TorchSession
 from .compare import compare_stage, read_manifest, read_stage
 from .fixture import sha256_file
@@ -31,26 +32,6 @@ def prepare_inputs(directory, manifest, index):
             data = read_stage(directory, name, stage, info)
             inputs.extend(x for k, x in data.items() if k.endswith(f'.dfm{index}.{key}'))
     return inputs
-
-
-def capture(net, args):
-    """Prepare a single fixed-shape graph. The result buffers are reused."""
-    stream = torch.cuda.Stream()
-    stream.wait_stream(torch.cuda.current_stream())
-    with torch.cuda.stream(stream):
-        for _ in range(3):
-            net(*args)
-    torch.cuda.current_stream().wait_stream(stream)
-    graph = torch.cuda.CUDAGraph()
-    with torch.cuda.graph(graph, stream=stream):
-        values = net(*args)
-
-    def replay(*images):
-        for buf, image in zip(args, images, strict=True):
-            buf.copy_(image)
-        graph.replay()
-        return values
-    return replay
 
 
 def stats(samples):
@@ -85,7 +66,7 @@ def run(directory, model_index, modes, repeats):
             fn = net
             host = buf = None
             if mode == 'graph':
-                fn = capture(net, [torch.from_numpy(frames[0]).to(device), *extra])
+                fn = capture_cuda_graph(net, [torch.from_numpy(frames[0]).to(device), *extra])
             elif mode in ('pinned', 'buffer'):
                 buf = torch.empty_like(torch.from_numpy(frames[0]), device=device)
                 if mode == 'pinned':

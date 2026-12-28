@@ -1,6 +1,3 @@
-import onnx
-import onnxruntime as rt
-from io import BytesIO
 from .device import ORTDeviceInfo
 
 
@@ -13,10 +10,10 @@ def InferenceSession_with_device(onnx_model_or_path, device_info : ORTDeviceInfo
     can raise Exception
     """
 
-    if isinstance(onnx_model_or_path, onnx.ModelProto):
-        b = BytesIO()
-        onnx.save(onnx_model_or_path, b)
-        onnx_model_or_path = b.getvalue()
+    import onnxruntime as rt
+
+    if hasattr(onnx_model_or_path, 'SerializeToString'):
+        onnx_model_or_path = onnx_model_or_path.SerializeToString()
 
     device_ep = device_info.get_execution_provider()
     if device_ep not in rt.get_available_providers():

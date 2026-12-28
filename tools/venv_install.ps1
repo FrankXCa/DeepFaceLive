@@ -41,5 +41,9 @@ if ($TorchWheel) {
 if ($LASTEXITCODE) { throw 'Torch does not match the pinned CUDA build.' }
 & $VenvPy -m pip check
 if ($LASTEXITCODE) { throw 'Inconsistent dependency set.' }
-& $VenvPy -c "import torch, onnxruntime; print('Torch', torch.__version__, 'ORT', onnxruntime.__version__)"
-if ($LASTEXITCODE) { throw 'Torch or ONNX Runtime failed to load.' }
+& $VenvPy -c "import torch, onnx; print('Torch', torch.__version__, 'ONNX', onnx.__version__)"
+if ($LASTEXITCODE) { throw 'Torch or the ONNX parser failed to load.' }
+if (Select-String -LiteralPath $Requirements -Pattern '^onnxruntime' -Quiet) {
+    & $VenvPy -c "import onnxruntime; print('ORT', onnxruntime.__version__)"
+    if ($LASTEXITCODE) { throw 'ONNX Runtime failed to load.' }
+}

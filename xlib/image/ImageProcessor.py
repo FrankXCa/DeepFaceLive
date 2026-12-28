@@ -55,10 +55,18 @@ class ImageProcessor:
 
     def gamma(self, red : float, green : float, blue : float, mask=None) -> 'ImageProcessor':
         dtype = self.get_dtype()
+        powers = np.array([1.0 / blue, 1.0 / green, 1.0 / red], np.float32)
+        if dtype == np.uint8 and mask is None and self._img.shape[-1] == 3:
+            # Each BGR channel has only 256 possible inputs.
+            levels = np.arange(256, dtype=np.float32)[:, None] / 255.0
+            lut = (np.power(levels, powers).clip(0, 1) * 255.0).astype(np.uint8)
+            shape = self._img.shape
+            self._img = cv2.LUT(self._img.reshape(-1, shape[2], 3), lut[None]).reshape(shape)
+            return self
+
         self.to_ufloat32()
         img = orig_img = self._img
-
-        img = np.power(img, np.array([1.0 / blue, 1.0 / green, 1.0 / red], np.float32) )
+        img = np.power(img, powers)
         np.clip(img, 0, 1.0, out=img)
 
         if mask is not None:
