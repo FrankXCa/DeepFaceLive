@@ -17,6 +17,8 @@ Torch's DLLs and FFmpeg to the child process search path for this session.
 
 ## AMD GPUs
 
+**Experimental. This path has not been tested on AMD hardware.**
+
 The device list uses PyTorch's GPU discovery independently of ONNX Runtime.
 On a [supported AMD configuration](https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html),
 use a separate environment with [PyTorch for ROCm](https://rocm.docs.amd.com/projects/ai-ecosystem/en/latest/frameworks/pytorch/install.html).
@@ -24,7 +26,6 @@ Check that `torch.version.hip` is set and `torch.cuda.is_available()` is true.
 PyTorch uses the same [device API for HIP and CUDA](https://docs.pytorch.org/docs/2.14/notes/hip.html).
 The launcher shows AMD devices as **Torch ROCm** with a device index.
 The CUDA installer and existing CUDA ZIP do not install ROCm.
-AMD hardware validation is pending.
 
 ## NVIDIA setup
 

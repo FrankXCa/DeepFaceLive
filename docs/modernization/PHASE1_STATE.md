@@ -10,6 +10,7 @@ including IEEE convolution and matrix multiplication on CUDA.
 
 | Area | Result on the pinned Windows build |
 |---|---|
+| AMD ROCm | **Not tested on AMD hardware.** Simulations cover device discovery, indexing and CPU fallback. Model inference, numerical accuracy and performance on AMD GPUs remain unverified. |
 | Setup | Rebuilt a separate venv from the pinned requirements and local CUDA wheel. All 29 package versions matched. Reconstructed the split assets in a separate source copy. |
 | Automated tests | 51 passed, including worker behavior, both DFM input types, both mask layouts, initial setup and portable package contents. |
 | Portable ZIP | Extracted under a path with spaces and non-ASCII characters. The launcher created its own settings in an offscreen Qt session. Bundled FFmpeg decoded a sample. Torch CPU and CUDA ran DFM inference. The CUDA worker pipeline processed 12/12 frames through composition. Tested on the build machine. |

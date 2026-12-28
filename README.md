@@ -8,6 +8,15 @@
 
 </td></tr>
 </table>
+
+## PyTorch support
+
+Torch CPU and NVIDIA CUDA have been tested on Windows.
+**AMD ROCm is experimental and has not been tested on AMD hardware.**
+Only device selection and fallback have been simulated for ROCm.
+See [setup](docs/modernization/PHASE0_ENVIRONMENT.md) and
+[validation results](docs/modernization/PHASE1_STATE.md).
+
 <table align="center" border="0">
 
 <tr><td colspan=2 align="center">
@@ -275,7 +284,7 @@ Here is a [mini video](doc/FaceAnimator_tutor.webm?raw=true) showing the process
 
 <tr><td colspan=2 align="center">
 
-## System requirements
+## Original DirectX build requirements
 
 any DirectX12 compatible graphics card
 
