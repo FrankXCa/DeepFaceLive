@@ -1,6 +1,6 @@
 # DeepFaceLive (PyTorch fork)
 
-[About](#about) · [Getting Started](#getting-started) · [Usage](#usage) · [Model Gallery](docs/examples/README.md) · [Compatibility](#compatibility) · [FAQ](docs/FAQ.md) · [Repository Layout](#repository-layout) · [Contributors](#contributors) · [Contact](#contact-and-support) · [Disclaimer](#disclaimer)
+[About](#about) · [Getting Started](#getting-started) · [Usage](#usage) · [Model Gallery](docs/examples/README.md) · [Compatibility](#compatibility) · [FAQ](docs/FAQ.md) · [Repository Layout](#repository-layout) · [Contact](#contact-and-support) · [Disclaimer](#disclaimer)
 
 ## About
 
@@ -168,14 +168,6 @@ corresponding folders are missing. It leaves existing folders untouched.
 Use `--userdata-dir` to [choose another workspace](docs/INSTALLATION.md#command-line-options).
 
 <p align="right"><a href="#deepfacelive-pytorch-fork">Back to top</a></p>
-
-## Contributors
-
-| Contributor | Contribution |
-| --- | --- |
-| [iperov](https://github.com/iperov) | Created [DeepFaceLive](https://github.com/iperov/DeepFaceLive) and [DeepFaceLab](https://github.com/iperov/DeepFaceLab). |
-| [@FrankXCa](https://github.com/FrankXCa) | Maintains this fork, directed the PyTorch port and tested live face swaps. |
-| [OpenAI Codex](https://github.com/codex) | Assisted with the PyTorch implementation, automated testing and documentation. |
 
 ## Acknowledgments
 
