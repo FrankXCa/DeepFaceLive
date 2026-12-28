@@ -6,16 +6,27 @@ file. Use the checkout during development. Restart it to pick up code changes.
 
 To try the DFM workflow, put a local `.dfm` file in
 `userdata/dfm_models/` before starting. In File Source, select video mode
-and open `userdata/samples/Woman1.mp4`. Choose **Torch CUDA** or
-**Torch CPU** in the detector, marker, DFM swapper and merger panels,
+and open `userdata/samples/Woman1.mp4`. Choose **Torch CUDA**,
+**Torch ROCm** or **Torch CPU** in the detector, marker, DFM swapper and merger panels,
 then select the model in the DFM panel. The original device choices remain
 available.
 
-Use `.\DeepFaceLive.bat --no-cuda` to hide CUDA. To keep using an existing
+Use `.\DeepFaceLive.bat --no-cuda` to hide both CUDA and ROCm devices. To keep using an existing
 workspace, pass `--userdata-dir` with that directory. The launcher adds
 Torch's DLLs and FFmpeg to the child process search path for this session.
 
-## Developer setup
+## AMD GPUs
+
+The device list uses PyTorch's GPU discovery independently of ONNX Runtime.
+On a [supported AMD configuration](https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html),
+use a separate environment with [PyTorch for ROCm](https://rocm.docs.amd.com/projects/ai-ecosystem/en/latest/frameworks/pytorch/install.html).
+Check that `torch.version.hip` is set and `torch.cuda.is_available()` is true.
+PyTorch uses the same [device API for HIP and CUDA](https://docs.pytorch.org/docs/2.14/notes/hip.html).
+The launcher shows AMD devices as **Torch ROCm** with a device index.
+The CUDA installer and existing CUDA ZIP do not install ROCm.
+AMD hardware validation is pending.
+
+## NVIDIA setup
 
 Use CPython 3.13 x64 on Windows. Download the official CUDA wheel linked
 in [requirements-modernization.txt](../../requirements-modernization.txt)

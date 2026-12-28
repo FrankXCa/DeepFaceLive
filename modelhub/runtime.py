@@ -17,6 +17,10 @@ class DeviceSpec:
 
     def __str__(self):
         label = self.backend.upper()
+        if self.runtime == 'torch' and self.backend == 'cuda':
+            import torch
+            if torch.version.hip:
+                label = 'ROCm'
         if not self.is_cpu():
             label += f':{self.index}'
         return f'{self.runtime.title()} {label}'
@@ -26,14 +30,15 @@ Device = ort.ORTDeviceInfo | DeviceSpec
 
 
 def torch_devices():
-    """Keep reference-only workers free of Torch imports and CUDA contexts."""
+    """Enumerate PyTorch devices independently of the ONNX Runtime provider list."""
     if find_spec('torch') is None:
         return []
     devices = [DeviceSpec('torch', 'cpu')]
     if not appargs.get_arg_bool('NO_CUDA'):
-        for dev in ort.get_available_devices_info(include_cpu=False):
-            if dev.get_execution_provider() == 'CUDAExecutionProvider':
-                devices.append(DeviceSpec('torch', 'cuda', dev.get_index()))
+        import torch
+        # PyTorch on ROCm uses the same device API and logical indices as CUDA.
+        if torch.cuda.is_available():
+            devices.extend(DeviceSpec('torch', 'cuda', i) for i in range(torch.cuda.device_count()))
     return devices
 
 

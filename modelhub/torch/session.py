@@ -24,12 +24,14 @@ def torch_device(spec):
         raise ValueError(f'Unsupported Torch device: {spec}')
     if spec.is_cpu():
         return torch.device('cpu')
-    if appargs.get_arg_bool('NO_CUDA') or not 0 <= spec.index < torch.cuda.device_count():
+    if (appargs.get_arg_bool('NO_CUDA') or not torch.cuda.is_available()
+            or not 0 <= spec.index < torch.cuda.device_count()):
         warnings.warn(f'{spec} unavailable, using Torch CPU', RuntimeWarning, stacklevel=2)
         return torch.device('cpu')
     # cuDNN may enable TF32 even with float32 inputs. DFM feeds pass one's
     # quantized crop back into the encoder, amplifying small rounding changes.
-    torch.backends.cudnn.conv.fp32_precision = 'ieee'
+    if not torch.version.hip:
+        torch.backends.cudnn.conv.fp32_precision = 'ieee'
     torch.backends.cuda.matmul.fp32_precision = 'ieee'
     return torch.device('cuda', spec.index)
 
