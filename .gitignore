@@ -12,6 +12,19 @@
 # Only source, portable documentation and fixture recipes belong here.
 !/docs/
 !/docs/development/
+!/docs/guides/
+!/docs/examples/
+!/docs/examples/celebs/
+!/docs/examples/celebs/*/
+!/docs/images/
+!/docs/images/guides/
+!/docs/images/**/*.png
+!/docs/images/**/*.jpg
+!/docs/examples/**/*.png
+!/docs/examples/*.gif
+!/docs/examples/*.webm
+!/docs/examples/celebs/*/*.mp4
+!/docs/development/gfx_sources.zip
 !/tests/
 !/tests/parity/
 !/tests/parity/fixtures/

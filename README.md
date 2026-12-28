@@ -1,6 +1,6 @@
 # DeepFaceLive (PyTorch fork)
 
-[About](#about) · [Getting Started](#getting-started) · [Usage](#usage) · [Compatibility](#compatibility) · [Repository Layout](#repository-layout) · [Contact](#contact-and-support) · [Disclaimer](#disclaimer)
+[About](#about) · [Getting Started](#getting-started) · [Usage](#usage) · [Model Gallery](docs/examples/README.md) · [Compatibility](#compatibility) · [FAQ](docs/FAQ.md) · [Repository Layout](#repository-layout) · [Contact](#contact-and-support) · [Disclaimer](#disclaimer)
 
 ## About
 
@@ -8,7 +8,7 @@ DeepFaceLive swaps faces and animates portraits in real time from a webcam,
 video file or image folder. Preview the result or capture it in OBS for
 streaming and video calls.
 
-![DeepFaceLive running Face swap (Insight) on Torch CPU with the source, aligned face, swapped face and merged frame visible](doc/torch/main-window.png)
+![DeepFaceLive running Face swap (Insight) on Torch CPU with the source, aligned face, swapped face and merged frame visible](docs/images/main-window.png)
 
 *Face swap (Insight) on Torch CPU, using `Woman1.mp4` and a portrait from
 another bundled clip. From left to right, the previews show the original
@@ -56,7 +56,7 @@ launches, wait 15 seconds to reuse your settings or click **Start now**.
 
 | Start with saved settings | Change the device |
 | --- | --- |
-| ![Launcher counting down with NVIDIA selected and PyTorch enabled](doc/torch/launcher.png) | ![Device menu with NVIDIA and CPU available and AMD grayed out](doc/torch/devices.png) |
+| ![Launcher counting down with NVIDIA selected and PyTorch enabled](docs/images/launcher.png) | ![Device menu with NVIDIA and CPU available and AMD grayed out](docs/images/devices.png) |
 
 Open the **Device** list to pause the countdown. In this example, AMD is
 unavailable, so you can choose NVIDIA or CPU. **Save and start** remembers
@@ -71,9 +71,12 @@ for that session and keeps your GPU preference.
 
 | Mode | What it does | What you need |
 | --- | --- | --- |
-| [Face swap (Insight)](doc/insight_faceswap_example.gif) | Swap faces from one photo without training. | JPG or PNG in `userdata/animatables/` |
-| [Face swap (DFM)](doc/deepfacelive_intro.png) | Use a trained [DeepFaceLab](https://github.com/iperov/DeepFaceLab) model. | `.dfm` in `userdata/dfm_models/` |
-| [Face animator](doc/face_animator_example.gif) | Animate a portrait with your expressions and head movements. | JPG or PNG in `userdata/animatables/` |
+| [Face swap (Insight)](docs/examples/README.md#single-photo-swap) | Swap faces from one photo without training. | JPG or PNG in `userdata/animatables/` |
+| [Face swap (DFM)](docs/examples/README.md#dfm-models) | Use a trained [DeepFaceLab](https://github.com/iperov/DeepFaceLab) model. | `.dfm` in `userdata/dfm_models/` |
+| [Face animator](docs/examples/README.md#face-animator) | Animate a portrait with your expressions and head movements. | JPG or PNG in `userdata/animatables/` |
+
+Browse the [original model gallery](docs/examples/README.md) for 30 portraits
+and 57 example clips from iperov’s DeepFaceLive.
 
 ### Try a swap with the sample video
 
@@ -94,12 +97,12 @@ follow the source face in the **Swapped face** preview.
 
 To switch to a webcam, turn off **File source**, enable **Camera source**
 and select the camera under **Device index**. Check **Source frame**
-before adjusting the swap.
+before adjusting the swap. You can also [use an Android phone as a webcam](docs/guides/ANDROID_CAMERA.md).
 
 In **Stream output**, choose **Merged frame** for a face swap or **Swapped face**
 for an animated portrait. Click **window**. In OBS, add a **Window Capture**
 source and choose **DeepFaceLive output**. For audio setup, see the Windows guides for
-[streaming](doc/windows/for_streaming.md) and [video calls](doc/windows/for_video_calls.md).
+[streaming](docs/guides/STREAMING.md) and [video calls](docs/guides/VIDEO_CALLS.md).
 
 <p align="right"><a href="#deepfacelive-pytorch-fork">Back to top</a></p>
 
@@ -134,8 +137,11 @@ DeepFaceLive/
 │   └── torch/              PyTorch model importer, inference and blending
 ├── xlib/                   Shared image, Qt and multiprocessing code
 ├── build/                  Platform setup, sample videos and portraits
-├── doc/                    Screenshots, examples and original guides
-├── docs/                   Installation, compatibility and developer guides
+├── docs/                   Installation, compatibility, validation and FAQ
+│   ├── examples/           Original model gallery and video clips
+│   ├── guides/             Streaming, video calls and Android cameras
+│   ├── images/             Screenshots and diagrams
+│   └── development/        Architecture, blending and testing
 ├── tools/                  Model conversion and diagnostic tools
 ├── tests/                  Automated tests and comparison fixtures
 └── userdata/               Local workspace created on first launch

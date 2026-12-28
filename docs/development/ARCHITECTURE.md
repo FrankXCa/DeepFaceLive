@@ -6,6 +6,21 @@ its network. The original ONNX Runtime and OpenCV or OpenCL code paths
 remain available for [compatibility](../MODEL_COMPATIBILITY.md) and
 [comparison tests](TESTING.md).
 
+## Why Python?
+
+Python coordinates the controls and workers. PyTorch, NumPy and OpenCV
+run the computationally intensive operations in native code. Separate
+worker processes allow different stages to work on different frames.
+The slowest active stage limits sustained throughput.
+
+![Original DeepFaceLive diagram showing the UI controlling workers and reading frames from their connections](../images/architecture.png)
+
+*Original diagram by iperov. The UI can display a frame between workers
+without routing the whole video stream through the UI process.*
+
+The [original graphics source archive](gfx_sources.zip) contains the
+layered artwork for the logo and masks.
+
 ## Startup and device selection
 
 [DeepFaceLive.bat](../../DeepFaceLive.bat) and

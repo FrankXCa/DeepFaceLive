@@ -130,5 +130,6 @@ and test reports are excluded. Rebuild to pick up later source changes.
 ## Next steps
 
 Try the [sample video](../README.md#try-a-swap-with-the-sample-video) or
-[load your own model](MODEL_COMPATIBILITY.md). For development, see the
+[load your own model](MODEL_COMPATIBILITY.md). See the [FAQ](FAQ.md)
+for device selection, preview quality and audio sync. For development, see the
 [testing guide](development/TESTING.md) and [validation results](VALIDATION.md).

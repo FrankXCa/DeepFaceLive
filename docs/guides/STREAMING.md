@@ -1,0 +1,60 @@
+# Stream DeepFaceLive with OBS Studio
+
+This Windows guide uses [OBS Studio](https://obsproject.com/kb/window-capture-sources)
+to capture the processed video. Start with a [sample clip](../../README.md#try-a-swap-with-the-sample-video)
+or a webcam. The screenshots come from the original DeepFaceLive guides,
+so some labels may differ.
+
+## Capture the output window
+
+1. Check the preview in DeepFaceLive. In **Stream output**, choose **Merged frame**
+   for face swaps or **Swapped face** for portrait animation.
+2. Click **window** and leave **DeepFaceLive output** open.
+3. In the OBS **Sources** panel, click **+**, select **Window Capture** and
+   choose **DeepFaceLive output**. Check that the OBS preview shows only
+   the processed video.
+
+| DeepFaceLive | OBS source | Window selection |
+| --- | --- | --- |
+| ![Stream output with the window button](../images/guides/stream_output.jpg) | ![Window Capture in the OBS source menu](../images/guides/add_window_capture.jpg) | ![DeepFaceLive output selected in OBS](../images/guides/choose_dflive_output_window.jpg) |
+
+For a call, continue to [OBS Virtual Camera](VIDEO_CALLS.md#send-video-to-your-call).
+For a live stream or recording, check the audio timing below.
+
+## Sync the microphone
+
+Use your existing OBS microphone or add an
+[Audio Input Capture](https://obsproject.com/kb/audio-sources) source.
+Capture the microphone only once to avoid an echo.
+
+| Add a source | Choose the microphone |
+| --- | --- |
+| ![Audio Input Capture in OBS](../images/guides/add_audio_input_capture.jpg) | ![Microphone selection](../images/guides/select_microphone_device.jpg) |
+
+1. In the OBS mixer, open **Advanced Audio Properties**.
+2. Start with the microphone’s **Sync Offset** equal to **Target delay**
+   in DeepFaceLive. Both values are in milliseconds.
+3. Record a short clap test. If the sound comes before your hands meet,
+   increase the microphone offset. If it comes after, decrease it.
+
+![OBS mixer menu with Advanced Audio Properties selected](../images/guides/advanced_audio_properties.jpg)
+
+![Example showing both delays at 500 milliseconds](../images/guides/sync_offset.jpg)
+
+## Optional local video stream
+
+You can also send video to OBS on the same computer over UDP. Use one
+capture method per scene.
+
+1. In **Stream output**, enable **mpegts udp** and keep the loopback address
+   `127.0.0.1`. The default port is `1234`.
+2. In OBS, add a [Media Source](https://obsproject.com/kb/media-sources) and
+   clear **Local File**. Set **Input** to `udp://127.0.0.1:1234` and
+   **Input Format** to `mpegts`. If you changed the port, match it here.
+3. Check the OBS preview and repeat the audio test.
+
+| DeepFaceLive sender | OBS source | OBS input |
+| --- | --- | --- |
+| ![MPEG-TS output enabled](../images/guides/media_source_stream_output.png) | ![Media Source in OBS](../images/guides/media_source.png) | ![UDP input with MPEG-TS format](../images/guides/media_source_config.png) |
+
+[Back to Usage](../../README.md#usage) · [FAQ](../FAQ.md)

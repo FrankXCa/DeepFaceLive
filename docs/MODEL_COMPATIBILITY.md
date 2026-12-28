@@ -2,6 +2,9 @@
 
 For a trained face swap, put a trusted `.dfm` file in `userdata/dfm_models/`
 before starting DeepFaceLive. Select the file in **Face swap (DFM)**.
+The [original model gallery](examples/README.md#dfm-models) shows example
+results. Model weights are separate from the gallery files.
+
 For a photo-based swap or portrait animation, put a JPG or PNG in
 `userdata/animatables/` and [choose the corresponding mode](../README.md#choose-a-mode).
 
