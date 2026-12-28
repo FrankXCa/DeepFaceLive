@@ -92,17 +92,11 @@ class FaceDetectorWorker(BackendWorker):
 
         if state.detector_type == detector_type:
             if detector_type == DetectorType.CENTER_FACE:
-                cs.device.enable()
-                cs.device.set_choices( onnx_models.CenterFace.get_available_devices(), none_choice_name='@misc.menu_select')
-                cs.device.select(state.center_face_state.device)
+                self.set_device_choices(onnx_models.CenterFace.get_available_devices(), state.center_face_state)
             elif detector_type == DetectorType.S3FD:
-                cs.device.enable()
-                cs.device.set_choices (onnx_models.S3FD.get_available_devices(), none_choice_name='@misc.menu_select')
-                cs.device.select(state.S3FD_state.device)
+                self.set_device_choices(onnx_models.S3FD.get_available_devices(), state.S3FD_state)
             elif detector_type == DetectorType.YOLOV5:
-                cs.device.enable()
-                cs.device.set_choices (onnx_models.YoloV5Face.get_available_devices(), none_choice_name='@misc.menu_select')
-                cs.device.select(state.YoloV5_state.device)
+                self.set_device_choices(onnx_models.YoloV5Face.get_available_devices(), state.YoloV5_state)
         else:
             state.detector_type = detector_type
             self.save_state()
@@ -114,11 +108,7 @@ class FaceDetectorWorker(BackendWorker):
         state, cs = self.get_state(), self.get_control_sheet()
         detector_type = state.detector_type
 
-        if device is not None and \
-           (detector_type == DetectorType.CENTER_FACE and state.center_face_state.device == device) or \
-           (detector_type == DetectorType.S3FD and state.S3FD_state.device == device) or \
-           (detector_type == DetectorType.YOLOV5 and state.YoloV5_state.device == device):
-
+        if device is not None and self.active_device == device:
             detector_state = state.get_detector_state()
 
             cs.max_faces.enable()
@@ -149,15 +139,7 @@ class FaceDetectorWorker(BackendWorker):
             elif detector_type == DetectorType.YOLOV5:
                 self.YoloV5Face = onnx_models.YoloV5Face(device)
         else:
-            if detector_type == DetectorType.CENTER_FACE:
-                state.center_face_state.device = device
-            elif detector_type == DetectorType.S3FD:
-                state.S3FD_state.device = device
-            elif detector_type == DetectorType.YOLOV5:
-                state.YoloV5_state.device = device
-
-            self.save_state()
-            self.restart()
+            self.change_device(device)
 
 
     def on_cs_fixed_window_size(self, fixed_window_size):

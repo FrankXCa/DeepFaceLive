@@ -44,16 +44,25 @@ def main():
         lib_appargs.set_arg_bool('NO_CUDA', args.no_cuda)
         lib_appargs.set_arg_bool('DFM_CUDA_GRAPH', args.dfm_cuda_graph)
         lib_appargs.set_arg_bool('TORCH_ONLY', args.torch_only)
+        lib_appargs.set_arg_bool('ORT_ONLY', False)
+        lib_appargs.set_arg_str('DFL_DEVICE', '')
 
-        # Probe the optional legacy providers once. Workers inherit the list.
-        from xlib import onnxruntime as ort
-        ort.get_available_devices_info()
+        from apps.DeepFaceLive.DeepFaceLiveApp import DeepFaceLiveApp
+        app = DeepFaceLiveApp(userdata_path=userdata_path)
+        if args.launcher and not (args.no_cuda or args.torch_only or args.dfm_cuda_graph):
+            if not app.configure_startup():
+                return
+        else:
+            # Probe the optional legacy providers once. Workers inherit the list.
+            from xlib import onnxruntime as ort
+            ort.get_available_devices_info()
 
         print('Running DeepFaceLive.')
-        from apps.DeepFaceLive.DeepFaceLiveApp import DeepFaceLiveApp
-        DeepFaceLiveApp(userdata_path=userdata_path).run()
+        app.run()
 
     p = run_subparsers.add_parser('DeepFaceLive')
+    p.add_argument('--launcher', action='store_true',
+                   help="Show the startup countdown unless inference options are specified.")
     p.add_argument('--userdata-dir', default=default_userdata, action=fixPathAction,
                    help="Workspace directory (default: userdata alongside main.py).")
     p.add_argument('--no-cuda', action="store_true", default=False, help="Disable CUDA and ROCm devices.")

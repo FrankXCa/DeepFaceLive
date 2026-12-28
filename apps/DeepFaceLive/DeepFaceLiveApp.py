@@ -232,15 +232,40 @@ class DeepFaceLiveApp(qtx.QXMainApplication):
         self.setFont( QXFontDB.get_default_font() )
         self.setWindowIcon( QXImageDB.app_icon().as_QIcon() )
 
-        splash_wnd = self.splash_wnd =\
-            qtx.QXSplashWindow(layout=qtx.QXVBoxLayout([ (qtx.QXLabel(image=QXImageDB.splash_deepfacelive()), qtx.AlignCenter)
-                                                       ], contents_margins=20))
-        splash_wnd.show()
-        splash_wnd.center_on_screen()
-
         self._dfl_wnd = None
-        self._t = qtx.QXTimer(interval=1666, timeout=self._on_splash_wnd_expired, single_shot=True, start=True)
+        self._show_splash = True
+        self._fallback_from = None
+
+    def configure_startup(self):
+        from modelhub.runtime import configure_launch
+        from .ui.QStartupDialog import QStartupDialog
+
+        Localization.set_language(self.get_language())
+        saved = self.get_app_data('startup_options', {})
+        dialog = QStartupDialog(saved)
+        if not dialog.exec():
+            return False
+        options = dialog.options()
+        if dialog.editing and options != saved:
+            self.set_app_data('startup_options', options)
+            self._app_db.finish_pending_jobs()
+        if configure_launch(**options) != options['device']:
+            self._fallback_from = options['device']
+        self._show_splash = False
+        return True
+
+    def run(self):
+        if self._show_splash:
+            self.splash_wnd = qtx.QXSplashWindow(layout=qtx.QXVBoxLayout([
+                (qtx.QXLabel(image=QXImageDB.splash_deepfacelive()), qtx.AlignCenter)
+            ], contents_margins=20))
+            self.splash_wnd.show()
+            self.splash_wnd.center_on_screen()
+            self._t = qtx.QXTimer(interval=1666, timeout=self._on_splash_wnd_expired, single_shot=True, start=True)
         self.initialize()
+        if not self._show_splash:
+            self._dfl_wnd.show()
+        super().run()
 
     def on_reinitialize(self):
         self.finalize()
@@ -257,6 +282,9 @@ class DeepFaceLiveApp(qtx.QXMainApplication):
 
         if self._dfl_wnd is None:
             self._dfl_wnd = QDFLAppWindow(userdata_path=self.userdata_path, settings_dirpath=self.settings_dirpath)
+            if self._fallback_from:
+                notice = L('@QStartupDialog.cpu_active').format(self._fallback_from)
+                self._dfl_wnd.setWindowTitle('DeepFaceLive - ' + notice)
 
     def finalize(self):
         if self._dfl_wnd is not None:

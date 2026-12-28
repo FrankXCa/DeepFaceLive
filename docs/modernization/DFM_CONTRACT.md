@@ -1,7 +1,9 @@
 # DFM inference
 
 Use an existing local model from the application's `dfm_models` directory.
-The device selector controls the inference engine. Both choices share
+The [launcher](PHASE0_ENVIRONMENT.md#startup-settings) selects Torch by
+default. Check **Disable Torch** to run an original model through ONNX
+Runtime. Both engines share
 [DFMModel](../../modelhub/DFLive/DFMModel.py) and the original
 [swap worker](../../apps/DeepFaceLive/backend/FaceSwapDFM.py).
 
@@ -53,7 +55,8 @@ differences can affect mask pixels close to a threshold.
 
 The `onnx` package reads the model format. `onnxruntime` executes the
 original backend. Torch needs the parser only when importing an uncached
-model. Use `--torch-only` to skip the original backend at startup.
+model. Both the default launcher settings and the `--torch-only`
+command-line option skip the original backend.
 
 After assembling the split weights, optionally run either command in the
 project environment. On Linux replace `& $python` with `python`.

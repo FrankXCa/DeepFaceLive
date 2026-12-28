@@ -31,7 +31,7 @@ Device = ort.ORTDeviceInfo | DeviceSpec
 
 def torch_devices():
     """Enumerate PyTorch devices independently of the ONNX Runtime provider list."""
-    if find_spec('torch') is None:
+    if appargs.get_arg_bool('ORT_ONLY') or find_spec('torch') is None:
         return []
     devices = [DeviceSpec('torch', 'cpu')]
     if not appargs.get_arg_bool('NO_CUDA'):
@@ -43,7 +43,42 @@ def torch_devices():
 
 
 def get_available_devices_info(include_cpu=True):
-    return ort.get_available_devices_info(include_cpu=include_cpu) + torch_devices()
+    cpu_only = appargs.get_arg_str('DFL_DEVICE') == 'CPU'
+    return ort.get_available_devices_info(include_cpu=include_cpu, cpu_only=cpu_only) + torch_devices()
+
+
+def device_family(device):
+    """Match Torch, ONNX Runtime and OpenCL entries to the launcher's device list."""
+    if device == 'CPU':
+        return 'CPU'
+    if isinstance(device, (DeviceSpec, ort.ORTDeviceInfo)):
+        if device.is_cpu():
+            return 'CPU'
+        if isinstance(device, DeviceSpec):
+            import torch
+            return 'AMD' if torch.version.hip else 'NVIDIA'
+        if device.get_execution_provider() == 'CUDAExecutionProvider':
+            return 'NVIDIA'
+    name = device.get_name().upper()
+    if 'AMD' in name or 'RADEON' in name or 'ADVANCED MICRO DEVICES' in name:
+        return 'AMD'
+    if 'NVIDIA' in name or 'GEFORCE' in name:
+        return 'NVIDIA'
+
+
+def configure_launch(device, disable_torch):
+    """Resolve the requested engine and hardware before spawning any workers."""
+    appargs.set_arg_bool('ORT_ONLY', disable_torch)
+    appargs.set_arg_bool('TORCH_ONLY', not disable_torch)
+    if device != 'CPU':
+        appargs.set_arg_bool('NO_CUDA', False)
+        devices = ort.get_available_devices_info() if disable_torch else torch_devices()
+        if not any(device_family(d) == device for d in devices):
+            device = 'CPU'
+    appargs.set_arg_str('DFL_DEVICE', device)
+    appargs.set_arg_bool('NO_CUDA', device == 'CPU')
+    appargs.set_arg_bool('DFM_CUDA_GRAPH', device == 'NVIDIA' and not disable_torch)
+    return device
 
 
 def create_session(path, device):

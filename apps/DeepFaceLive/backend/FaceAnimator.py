@@ -59,9 +59,7 @@ class FaceAnimatorWorker(BackendWorker):
         cs.update_animatables.call_on_signal(self.update_animatables)
         cs.reset_reference_pose.call_on_signal(self.on_cs_reset_reference_pose)
 
-        cs.device.enable()
-        cs.device.set_choices( LIA.get_available_devices(), none_choice_name='@misc.menu_select')
-        cs.device.select(state.device)
+        self.set_device_choices(LIA.get_available_devices(), state)
 
     def update_animatables(self):
         state, cs = self.get_state(), self.get_control_sheet()
@@ -70,7 +68,7 @@ class FaceAnimatorWorker(BackendWorker):
 
     def on_cs_device(self, idx, device):
         state, cs = self.get_state(), self.get_control_sheet()
-        if device is not None and state.device == device:
+        if device is not None and self.active_device == device:
             self.lia_model = LIA(device)
 
             cs.animatable.enable()
@@ -88,9 +86,7 @@ class FaceAnimatorWorker(BackendWorker):
             cs.update_animatables.enable()
             cs.reset_reference_pose.enable()
         else:
-            state.device = device
-            self.save_state()
-            self.restart()
+            self.change_device(device)
 
     def on_cs_animatable(self, idx, animatable):
         state, cs = self.get_state(), self.get_control_sheet()

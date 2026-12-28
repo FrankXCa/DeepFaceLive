@@ -3,6 +3,8 @@ import pickle
 from typing import List, Union, Tuple
 
 import numpy as np
+from modelhub.runtime import device_family
+from xlib import appargs
 from xlib import mp as lib_mp
 from xlib import time as lib_time
 from xlib.mp import csw as lib_csw
@@ -224,6 +226,38 @@ class BackendWorker(lib_csw.Worker):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self._profile_timing_measurer = lib_time.AverageMeasurer(samples=120)
+
+        self.active_device = None
+
+    def set_device_choices(self, choices, state, default=None):
+        # Keep manual overrides separate for each launcher selection. A temporary
+        # CPU fallback must not overwrite the user's preferred GPU.
+        family = appargs.get_arg_str('DFL_DEVICE')
+        self._device_state = state
+        self._device_mode = (family, appargs.get_arg_bool('ORT_ONLY')) if family else None
+        if family:
+            preferred = getattr(state, 'device_overrides', {}).get(self._device_mode)
+            if preferred not in choices:
+                preferred = next((d for d in choices if device_family(d) == family),
+                                 choices[0] if choices else None)
+        else:
+            preferred = state.device if state.device in choices else default
+
+        self.active_device = preferred
+        control = self.get_control_sheet().device
+        control.enable()
+        control.set_choices(choices, none_choice_name='@misc.auto' if family else '@misc.menu_select')
+        control.select(preferred)
+
+    def change_device(self, device):
+        state = self._device_state
+        if self._device_mode:
+            state.device_overrides = getattr(state, 'device_overrides', {})
+            state.device_overrides[self._device_mode] = device
+        else:
+            state.device = device
+        self.save_state()
+        self.restart()
 
     def start_profile_timing(self):
         self._profile_timing_measurer.start()

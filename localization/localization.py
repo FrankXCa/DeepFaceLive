@@ -111,6 +111,132 @@ class Localization:
                 'ja-JP' : 'フレームレート',
                 'de-DE' : 'FPS'},
 
+    'QStartupDialog.countdown':{
+                'en-US' : 'Starting in {} s',
+                'ru-RU' : 'Запуск через {} с',
+                'zh-CN' : '{} 秒后自动启动',
+                'es-ES' : 'Inicio en {} s',
+                'it-IT' : 'Avvio tra {} s',
+                'ja-JP' : '{} 秒後に自動で起動',
+                'de-DE' : 'Start in {} s'},
+
+    'QStartupDialog.change':{
+                'en-US' : 'Change settings',
+                'ru-RU' : 'Изменить настройки',
+                'zh-CN' : '更改设置',
+                'es-ES' : 'Cambiar ajustes',
+                'it-IT' : 'Modifica impostazioni',
+                'ja-JP' : '設定を変更',
+                'de-DE' : 'Einstellungen ändern'},
+
+    'QStartupDialog.start':{
+                'en-US' : 'Start now',
+                'ru-RU' : 'Запустить сейчас',
+                'zh-CN' : '立即启动',
+                'es-ES' : 'Iniciar ahora',
+                'it-IT' : 'Avvia ora',
+                'ja-JP' : '今すぐ起動',
+                'de-DE' : 'Jetzt starten'},
+
+    'QStartupDialog.back':{
+                'en-US' : 'Back',
+                'ru-RU' : 'Назад',
+                'zh-CN' : '返回',
+                'es-ES' : 'Volver',
+                'it-IT' : 'Indietro',
+                'ja-JP' : '戻る',
+                'de-DE' : 'Zurück'},
+
+    'QStartupDialog.reset':{
+                'en-US' : 'Restore defaults',
+                'ru-RU' : 'По умолчанию',
+                'zh-CN' : '恢复默认设置',
+                'es-ES' : 'Restablecer',
+                'it-IT' : 'Ripristina predefiniti',
+                'ja-JP' : '初期設定に戻す',
+                'de-DE' : 'Standardwerte'},
+
+    'QStartupDialog.save':{
+                'en-US' : 'Save and start',
+                'ru-RU' : 'Сохранить и запустить',
+                'zh-CN' : '保存并启动',
+                'es-ES' : 'Guardar e iniciar',
+                'it-IT' : 'Salva e avvia',
+                'ja-JP' : '保存して起動',
+                'de-DE' : 'Speichern und starten'},
+
+    'QStartupDialog.paused':{
+                'en-US' : 'Countdown paused',
+                'ru-RU' : 'Отсчёт приостановлен',
+                'zh-CN' : '倒计时已暂停',
+                'es-ES' : 'Cuenta atrás en pausa',
+                'it-IT' : 'Conto alla rovescia in pausa',
+                'ja-JP' : 'カウントダウンを一時停止しました',
+                'de-DE' : 'Countdown pausiert'},
+
+    'QStartupDialog.nvidia':{
+                'en-US' : 'NVIDIA (default)',
+                'ru-RU' : 'NVIDIA (по умолчанию)',
+                'zh-CN' : 'NVIDIA（默认）',
+                'es-ES' : 'NVIDIA (predeterminada)',
+                'it-IT' : 'NVIDIA (predefinita)',
+                'ja-JP' : 'NVIDIA（既定）',
+                'de-DE' : 'NVIDIA (Standard)'},
+
+    'QStartupDialog.amd':{
+                'en-US' : 'AMD (experimental)',
+                'ru-RU' : 'AMD (экспериментально)',
+                'zh-CN' : 'AMD（实验性）',
+                'es-ES' : 'AMD (experimental)',
+                'it-IT' : 'AMD (sperimentale)',
+                'ja-JP' : 'AMD（試験的）',
+                'de-DE' : 'AMD (experimentell)'},
+
+    'QStartupDialog.disable':{
+                'en-US' : 'Disable Torch',
+                'ru-RU' : 'Отключить Torch',
+                'zh-CN' : '停用 Torch',
+                'es-ES' : 'Desactivar Torch',
+                'it-IT' : 'Disattiva Torch',
+                'ja-JP' : 'Torch を無効にする',
+                'de-DE' : 'Torch deaktivieren'},
+
+    'QStartupDialog.legacy':{
+                'en-US' : 'Use the original ONNX Runtime engine.',
+                'ru-RU' : 'Использовать исходный движок ONNX Runtime.',
+                'zh-CN' : '改用原版 ONNX Runtime 推理引擎。',
+                'es-ES' : 'Usar el motor original de ONNX Runtime.',
+                'it-IT' : 'Usa il motore originale ONNX Runtime.',
+                'ja-JP' : '従来の ONNX Runtime を使います。',
+                'de-DE' : 'Die ursprüngliche ONNX Runtime verwenden.'},
+
+    'QStartupDialog.missing':{
+                'en-US' : 'ONNX Runtime is not installed.',
+                'ru-RU' : 'ONNX Runtime не установлен.',
+                'zh-CN' : '未安装 ONNX Runtime。',
+                'es-ES' : 'ONNX Runtime no está instalado.',
+                'it-IT' : 'ONNX Runtime non è installato.',
+                'ja-JP' : 'ONNX Runtime がインストールされていません。',
+                'de-DE' : 'ONNX Runtime ist nicht installiert.'},
+
+    'QStartupDialog.fallback':{
+                'en-US' : 'If the selected GPU is unavailable, the CPU will be used.',
+                'ru-RU' : 'Если видеокарта недоступна, будет использован процессор.',
+                'zh-CN' : '所选显卡不可用时将自动使用 CPU。',
+                'es-ES' : 'Si la GPU elegida no está disponible, se usará la CPU.',
+                'it-IT' : 'Se la GPU non è disponibile, verrà usata la CPU.',
+                'ja-JP' : '指定した GPU が使えない場合は CPU を使います。',
+                'de-DE' : 'Wenn die gewählte GPU nicht verfügbar ist, wird die CPU verwendet.'},
+
+    'QStartupDialog.cpu_active':{
+                'en-US' : '{} unavailable. Using CPU.',
+                'ru-RU' : '{} недоступна. Используется процессор.',
+                'zh-CN' : '{} 不可用，已切换到 CPU。',
+                'es-ES' : '{} no disponible. Se usa la CPU.',
+                'it-IT' : '{} non disponibile. È in uso la CPU.',
+                'ja-JP' : '{} が使えないため CPU を使用中です。',
+                'de-DE' : '{} nicht verfügbar. CPU wird verwendet.'},
+
     'QDFLAppWindow.file':{
                 'en-US' : 'File',
                 'ru-RU' : 'Файл',

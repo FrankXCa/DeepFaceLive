@@ -64,15 +64,25 @@ then `.venv-linux` if present, and otherwise `python3` on PATH. To select a
 specific interpreter, set `DFL_PYTHON` to its executable path. Use
 `./DeepFaceLive.sh --no-cuda` to hide both CUDA and ROCm devices.
 
-The default workspace is `userdata/`. Put a local `.dfm` in
-`userdata/dfm_models/`, open `userdata/samples/Woman1.mp4` in File Source,
-and choose **Torch CPU** or **Torch CUDA** in the detector, marker, DFM
-swapper and merger panels. Select the local model in the DFM panel.
-Torch merging works without OpenCL.
+The first launch uses English and **NVIDIA** with Torch. Wait five seconds
+to reuse the current settings, or select **NVIDIA**, **AMD** or **CPU** to
+pause the countdown. **Disable Torch** selects the original ONNX Runtime
+engine when installed. Choose **Save and start** to remember both options.
+An unavailable GPU falls back to CPU for the session. The launcher follows
+the language saved in the application.
 
-Use `./DeepFaceLive.sh --torch-only` to skip ONNX Runtime in an existing
-installation. Add `--dfm-cuda-graph` to try graph replay for single-crop
-DFM inference on NVIDIA. CPU and ROCm keep their regular Torch execution.
+The default workspace is `userdata/`. Put a local `.dfm` in
+`userdata/dfm_models/`, open `userdata/samples/Woman1.mp4` in File Source
+and select the local model in the DFM panel. The launcher selects the
+devices for you. Torch merging works without OpenCL.
+
+The [inference options](../../docs/modernization/PHASE0_ENVIRONMENT.md#command-line-options)
+skip the countdown for one run. Use `./DeepFaceLive.sh --torch-only`
+to select Torch devices manually without CUDA graphs. Add
+`--dfm-cuda-graph` for single-crop DFM graph replay, which the **NVIDIA**
+startup option enables automatically with Torch. This uses additional GPU
+memory. CPU and ROCm keep their regular Torch execution.
+
 After assembling the models, `python -m tools.convert_dfm --bundled` can
 [prepare Torch checkpoints](../../docs/modernization/DFM_CONTRACT.md#checkpoints)
 for faster loading.

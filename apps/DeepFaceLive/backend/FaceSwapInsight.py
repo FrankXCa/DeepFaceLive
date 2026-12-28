@@ -61,9 +61,7 @@ class FaceSwapInsightWorker(BackendWorker):
         cs.animator_face_id.call_on_number(self.on_cs_animator_face_id)
         cs.update_faces.call_on_signal(self.update_faces)
 
-        cs.device.enable()
-        cs.device.set_choices( InsightFaceSwap.get_available_devices(), none_choice_name='@misc.menu_select')
-        cs.device.select(state.device)
+        self.set_device_choices(InsightFaceSwap.get_available_devices(), state)
 
     def update_faces(self):
         state, cs = self.get_state(), self.get_control_sheet()
@@ -72,7 +70,7 @@ class FaceSwapInsightWorker(BackendWorker):
 
     def on_cs_device(self, idx, device):
         state, cs = self.get_state(), self.get_control_sheet()
-        if device is not None and state.device == device:
+        if device is not None and self.active_device == device:
             self.swap_model = InsightFaceSwap(device)
 
             self.face_detector = YoloV5Face(device)
@@ -109,9 +107,7 @@ class FaceSwapInsightWorker(BackendWorker):
 
             cs.update_faces.enable()
         else:
-            state.device = device
-            self.save_state()
-            self.restart()
+            self.change_device(device)
 
     def on_cs_face(self, idx, face):
         state, cs = self.get_state(), self.get_control_sheet()

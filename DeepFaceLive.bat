@@ -22,7 +22,7 @@ if not exist "%PY%" (
 )
 set "PATH=%BIN%;%LIB%\torch\lib;%LIB%\PyQt6\Qt6\bin;%PATH%"
 set "QT_QPA_PLATFORM_PLUGIN_PATH=%LIB%\PyQt6\Qt6\plugins\platforms"
-"%PY%" -B -s "%APP%" run DeepFaceLive --userdata-dir "%CD%\userdata" %*
+"%PY%" -B -s "%APP%" run DeepFaceLive --launcher --userdata-dir "%CD%\userdata" %*
 set "RESULT=%ERRORLEVEL%"
 popd
 if not "%RESULT%"=="0" pause

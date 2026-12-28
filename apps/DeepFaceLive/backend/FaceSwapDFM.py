@@ -63,20 +63,16 @@ class FaceSwapDFMWorker(BackendWorker):
         cs.post_gamma_green.call_on_number(self.on_cs_post_gamma_green)
         cs.two_pass.call_on_flag(self.on_cs_two_pass)
 
-        cs.device.enable()
-        cs.device.set_choices( DFLive.get_available_devices(), none_choice_name='@misc.menu_select')
-        cs.device.select(state.device)
+        self.set_device_choices(DFLive.get_available_devices(), state)
 
     def on_cs_device(self, idx, device):
         state, cs = self.get_state(), self.get_control_sheet()
-        if device is not None and state.device == device:
+        if device is not None and self.active_device == device:
             cs.model.enable()
             cs.model.set_choices( DFLive.get_available_models_info(self.dfm_models_path), none_choice_name='@misc.menu_select')
             cs.model.select(state.model)
         else:
-            state.device = device
-            self.save_state()
-            self.restart()
+            self.change_device(device)
 
     def on_cs_model(self, idx, model):
         state, cs = self.get_state(), self.get_control_sheet()
@@ -85,7 +81,7 @@ class FaceSwapDFMWorker(BackendWorker):
             # Models compare by name. Resolve the path in the current workspace.
             state.model = model
             state.model_state = state.models_state[model.get_name()] = state.models_state.get(model.get_name(), ModelState())
-            self.dfm_model_initializer = DFLive.DFMModel_from_info(state.model, state.device)
+            self.dfm_model_initializer = DFLive.DFMModel_from_info(state.model, self.active_device)
             self.set_busy(True)
         else:
             state.model = model

@@ -12,10 +12,15 @@
 ## PyTorch support
 
 Torch CPU and NVIDIA CUDA have been tested on Windows and Linux under WSL 2.
-Use [DeepFaceLive.bat on Windows](docs/modernization/PHASE0_ENVIRONMENT.md)
-or [DeepFaceLive.sh on Linux](build/linux/README.md).
-Both launchers accept `--torch-only` to skip ONNX Runtime and
-`--dfm-cuda-graph` for optional NVIDIA DFM acceleration.
+Double-click [DeepFaceLive.bat on Windows](docs/modernization/PHASE0_ENVIRONMENT.md)
+or run [DeepFaceLive.sh on Linux](build/linux/README.md) after setup.
+The launcher starts in English with **NVIDIA** and Torch by default.
+It waits five seconds, then uses your saved settings. Select **NVIDIA**,
+**AMD** or **CPU** to pause the countdown. Check **Disable Torch** to
+use the original ONNX Runtime engine. Choose **Save and start** to
+remember the settings. If the selected GPU is unavailable, the launcher
+uses CPU for that session.
+
 Torch can open SAEHD and [AMP DFM files](docs/modernization/DFM_CONTRACT.md#amp-morph-control)
 directly. AMP supports the Morph slider with both the original and Torch
 DeepFaceLab exporters. [Preconverting models](docs/modernization/DFM_CONTRACT.md#checkpoints)

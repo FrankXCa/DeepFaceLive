@@ -66,16 +66,12 @@ class FaceMarkerWorker(BackendWorker):
         state, cs = self.get_state(), self.get_control_sheet()
 
         if state.marker_type == marker_type:
-            cs.device.enable()
             if marker_type == MarkerType.OPENCV_LBF:
-                cs.device.set_choices(['CPU'], none_choice_name='@misc.menu_select')
-                cs.device.select(state.opencv_lbf_state.device)
+                self.set_device_choices(['CPU'], state.opencv_lbf_state)
             elif marker_type == MarkerType.GOOGLE_FACEMESH:
-                cs.device.set_choices(onnx_models.FaceMesh.get_available_devices(), none_choice_name='@misc.menu_select')
-                cs.device.select(state.google_facemesh_state.device)
+                self.set_device_choices(onnx_models.FaceMesh.get_available_devices(), state.google_facemesh_state)
             elif marker_type == MarkerType.INSIGHT_2D106:
-                cs.device.set_choices(onnx_models.InsightFace2D106.get_available_devices(), none_choice_name='@misc.menu_select')
-                cs.device.select(state.insightface_2d106_state.device)
+                self.set_device_choices(onnx_models.InsightFace2D106.get_available_devices(), state.insightface_2d106_state)
 
         else:
             state.marker_type = marker_type
@@ -86,18 +82,15 @@ class FaceMarkerWorker(BackendWorker):
         state, cs = self.get_state(), self.get_control_sheet()
         marker_type = state.marker_type
 
-        if device is not None and \
-            ( (marker_type == MarkerType.OPENCV_LBF and state.opencv_lbf_state.device == device) or \
-              (marker_type == MarkerType.GOOGLE_FACEMESH and state.google_facemesh_state.device == device) or \
-              (marker_type == MarkerType.INSIGHT_2D106 and state.insightface_2d106_state.device == device) ):
+        if device is not None and self.active_device == device:
             marker_state = state.get_marker_state()
 
             if state.marker_type == MarkerType.OPENCV_LBF:
                 self.opencv_lbf = cv_models.FaceMarkerLBF()
             elif state.marker_type == MarkerType.GOOGLE_FACEMESH:
-                self.google_facemesh = onnx_models.FaceMesh(state.google_facemesh_state.device)
+                self.google_facemesh = onnx_models.FaceMesh(device)
             elif state.marker_type == MarkerType.INSIGHT_2D106:
-                self.insightface_2d106 = onnx_models.InsightFace2D106(state.insightface_2d106_state.device)
+                self.insightface_2d106 = onnx_models.InsightFace2D106(device)
 
             cs.marker_coverage.enable()
             cs.marker_coverage.set_config(lib_csw.Number.Config(min=0.1, max=3.0, step=0.1, decimals=1, allow_instant_update=True))
@@ -117,14 +110,7 @@ class FaceMarkerWorker(BackendWorker):
             cs.temporal_smoothing.set_number(marker_state.temporal_smoothing if marker_state.temporal_smoothing is not None else 1)
 
         else:
-            if marker_type == MarkerType.OPENCV_LBF:
-                state.opencv_lbf_state.device = device
-            elif marker_type == MarkerType.GOOGLE_FACEMESH:
-                state.google_facemesh_state.device = device
-            elif marker_type == MarkerType.INSIGHT_2D106:
-                state.insightface_2d106_state.device = device
-            self.save_state()
-            self.restart()
+            self.change_device(device)
 
 
     def on_cs_marker_coverage(self, marker_coverage):
