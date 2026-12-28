@@ -7,7 +7,7 @@ A fixture is a directory containing:
     manifest.json   - determinism flags + model SHA-256 hashes + creation metadata
 
 Generation of the synthetic fixtures is scripted and deterministic (fixed seed).
-See docs/modernization/PARITY_STRATEGY.md.
+See docs/development/TESTING.md.
 """
 
 import hashlib

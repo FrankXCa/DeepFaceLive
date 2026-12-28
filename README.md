@@ -22,11 +22,11 @@ face alignment, masks and color transfer while watching the merged frame.
 
 This fork brings detection, landmarks, swapping, animation and blending
 into PyTorch on Windows and Linux. Choose a device once at startup and
-run [supported models](#compatibility) without ONNX Runtime or OpenCL.
+run [supported models](docs/MODEL_COMPATIBILITY.md) without ONNX Runtime or OpenCL.
 
 ## Getting Started
 
-Already have a [portable Windows build](docs/modernization/PHASE0_ENVIRONMENT.md#build-a-portable-windows-copy)?
+Already have a [portable Windows build](docs/INSTALLATION.md#build-a-portable-windows-copy)?
 Extract the entire archive and double-click `DeepFaceLive.bat` to
 [choose a device](#choose-a-device-at-startup).
 
@@ -45,12 +45,12 @@ the bundled models once. Then use the launcher in the project root.
 
 | Platform | First-time setup | Launch after setup |
 | --- | --- | --- |
-| Windows | [NVIDIA setup](docs/modernization/PHASE0_ENVIRONMENT.md#nvidia-setup-on-windows) | Double-click `DeepFaceLive.bat` |
+| Windows | [NVIDIA setup](docs/INSTALLATION.md#nvidia-setup-on-windows) | Double-click `DeepFaceLive.bat` |
 | Linux or WSL 2 | [Linux setup](build/linux/README.md) | Run `./DeepFaceLive.sh` |
 
 ### Choose a device at startup
 
-The [launcher](docs/modernization/PHASE0_ENVIRONMENT.md#startup-settings)
+The [launcher](docs/INSTALLATION.md#startup-settings)
 starts in English and initially prefers NVIDIA with PyTorch. On later
 launches, wait 15 seconds to reuse your settings or click **Start now**.
 
@@ -105,17 +105,17 @@ source and choose **DeepFaceLive output**. For audio setup, see the Windows guid
 
 ## Compatibility
 
-- **CPU and NVIDIA CUDA** have been [tested](docs/modernization/PHASE1_STATE.md)
+- **CPU and NVIDIA CUDA** have been [tested](docs/VALIDATION.md)
   on Windows and Linux under WSL 2. Native Linux desktops and webcam input
   under WSL remain unverified.
-- **[AMD ROCm](docs/modernization/PHASE0_ENVIRONMENT.md#amd-gpus) is experimental
+- **[AMD ROCm](docs/INSTALLATION.md#amd-gpus) is experimental
   and untested on AMD hardware.** Tests simulate device selection and fallback.
 - **SAEHD and AMP** exports can load directly in PyTorch.
-  [AMP morph controls](docs/modernization/DFM_CONTRACT.md#amp-morph-control)
+  [AMP morph controls](docs/MODEL_COMPATIBILITY.md#amp-morph-control)
   work with both DeepFaceLab exporters (TensorFlow and PyTorch). Visual
   quality with an AMP model trained on real faces remains unverified.
 - **ONNX Runtime** is optional. PyTorch reads original files using the ONNX
-  parser. [Checkpoints](docs/modernization/DFM_CONTRACT.md#checkpoints) can
+  parser. [Checkpoints](docs/MODEL_COMPATIBILITY.md#checkpoints) can
   speed up loading. For unsupported models, select **Disable Torch** to try
   the original engine with ONNX Runtime installed.
 
@@ -135,14 +135,18 @@ DeepFaceLive/
 ├── xlib/                   Shared image, Qt and multiprocessing code
 ├── build/                  Platform setup, sample videos and portraits
 ├── doc/                    Screenshots, examples and original guides
-├── docs/modernization/     PyTorch setup, design and validation
+├── docs/                   Installation, compatibility and developer guides
 ├── tools/                  Model conversion and diagnostic tools
 ├── tests/                  Automated tests and comparison fixtures
 └── userdata/               Local workspace created on first launch
 ```
 
+For development, see the [architecture](docs/development/ARCHITECTURE.md),
+[merger behavior](docs/development/MERGER_SEMANTICS.md) and
+[testing guide](docs/development/TESTING.md).
+
 Git ignores `userdata/`, which holds your models, portraits, samples and
-settings. Use `--userdata-dir` to [choose another workspace](docs/modernization/PHASE0_ENVIRONMENT.md#command-line-options).
+settings. Use `--userdata-dir` to [choose another workspace](docs/INSTALLATION.md#command-line-options).
 
 <p align="right"><a href="#deepfacelive-pytorch-fork">Back to top</a></p>
 

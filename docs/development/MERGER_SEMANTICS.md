@@ -25,7 +25,7 @@ the OpenCV path.
    the last face. Use `K = max(4, 127 - amount)` and
    `floor(t*K)/K + 2/K`. Preserve float32 values above one.
 
-The [matrix command](PARITY_STRATEGY.md) compares complete merged frames
+The [merger matrix command](TESTING.md#stage-comparisons) compares complete merged frames
 on two independently sourced DFM crops. A full run crosses all eight mask
 combinations, both color modes, two opacities, three erosion amounts, three
 blur values, three compression levels and three interpolations. This gives

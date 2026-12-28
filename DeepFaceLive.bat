@@ -15,7 +15,11 @@ if exist "main.py" (
     set "BIN=%CD%\_internal\ffmpeg"
 )
 if not exist "%PY%" (
-    echo Python was not found. See docs\modernization\PHASE0_ENVIRONMENT.md for setup.
+    if exist "main.py" (
+        echo Python was not found. See docs\INSTALLATION.md for setup.
+    ) else (
+        echo Python was not found. Extract the complete portable archive and try again.
+    )
     popd
     pause
     exit /b 1

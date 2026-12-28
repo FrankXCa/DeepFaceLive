@@ -408,7 +408,7 @@ def _gpu_driver_version() -> dict:
 
 def _worker_coexistence_probe(torch_preload: bool) -> dict:
     """Runs INSIDE the spawned probe process (worker shape — a fresh
-    interpreter, exactly like the Phase-1 BackendWorker processes). In
+    interpreter, just like the application's BackendWorker processes). In
     torch-preload mode Torch is imported and its CUDA context initialized
     BEFORE any ORT activity. This process owns the fd-2 capture (isolated:
     worst case only the short-lived probe child is affected, and it exits
@@ -577,10 +577,8 @@ def stage_S3_ort(torch_preload: bool = False) -> StageResult:
         if torch_preload:
             r.data['cuda_ep_expected'] = 'OK'
         else:
-            r.data['cuda_ep_expected'] = ('FAIL (expected, deferred): standalone '
-                                          'process has no nvidia runtime deps '
-                                          'preloaded — the Phase-0 standalone '
-                                          'limitation, not a regression')
+            r.data['cuda_ep_expected'] = ('CUDA availability depends on the runtime '
+                                          'libraries visible without Torch preload')
 
         # (5) stage gate.
         failed = []
@@ -666,7 +664,7 @@ def stage_S3_ort(torch_preload: bool = False) -> StageResult:
 
 # Authoritative split layout for the six repository-owned split assets:
 # the expected part index set for each asset is 0..N-1, exactly as these
-# assets are tracked in this repository (see PHASE1_STATE.md §5.3).
+# assets are tracked in this repository (see docs/development/TESTING.md).
 # Deliberately narrow: user `.dfm` models and future unknown assets have NO
 # authoritative expectation and are never assumed to be split.
 REPO_SPLIT_LAYOUT = {

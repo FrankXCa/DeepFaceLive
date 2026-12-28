@@ -1,14 +1,21 @@
-# Modernization status
+# Validation results
+
+These results describe the configurations tested for the PyTorch port.
+For setup instructions, see [installation](INSTALLATION.md). To reproduce
+the checks, follow the [testing guide](development/TESTING.md).
+
+**AMD ROCm has not been tested on AMD hardware.** The Linux results cover
+WSL 2. A native Linux desktop, camera input under WSL and visual quality
+with an AMP model trained on real faces remain unverified.
 
 The application retains its original workers, shared memory, control sheets
 and the original OpenCV and OpenCL choices. ONNX Runtime is optional.
-The [launcher](PHASE0_ENVIRONMENT.md#startup-settings) applies the selected
+The [launcher](INSTALLATION.md#startup-settings) applies the selected
 device to the detector, marker, DFM, InsightFace, animator and merger.
 Device choices can still be changed in individual panels. OpenCV LBF
-stays on CPU. Torch uses FP32,
-including IEEE convolution and matrix multiplication on CUDA.
+stays on CPU. Torch uses FP32, including IEEE convolution and matrix multiplication on CUDA.
 
-## Validation
+## Windows
 
 | Area | Result on the pinned Windows build |
 |---|---|
@@ -22,10 +29,10 @@ including IEEE convolution and matrix multiplication on CUDA.
 | Composition | Each of the two reference paths passed 5,184 complete settings and 150 isolated mask and warp checks on two sample crops. |
 | Live controls | S6 checked ordered packets, detection, alignment, swap and settings. DFM passed 30 Torch CUDA frames, 12 Torch CPU frames and 6 frames after switching back to the original runtime. InsightFace and the separate LIA output route passed 9 CUDA frames each. |
 
-The [stage tests](PARITY_STRATEGY.md) cover two repository clips, one
+The [stage tests](development/TESTING.md) cover two repository clips, one
 synthetic sequence and two local trained DFMs tested separately. When no DFM is present the
 three fixtures produce 18 passes and 9 explicit skips in the echo test.
-An AMP model trained on real faces and DirectML hardware remain unverified.
+DirectML hardware remains unverified.
 Keep the original runtime for other model graphs and device classes.
 A standalone ORT process can list CUDA but fall back to CPU when the
 runtime libraries are missing. The Windows launcher adds the installed Torch
@@ -39,9 +46,9 @@ The latter is expected from binary versus continuous mask processing.
 The primary GPU target uses ORT CPU inference and OpenCL composition.
 CPU comparisons use ORT CPU inference and OpenCV composition.
 
-### Linux under WSL 2
+## Linux under WSL 2
 
-The [Linux launcher](../../build/linux/README.md) ran the Qt application
+The [Linux launcher](../build/linux/README.md) ran the Qt application
 offscreen with CPU and NVIDIA CUDA builds of PyTorch 2.14. Both sessions
 started eight default workers and saved settings on normal close. The XCB
 platform also connected to the WSL display. A clean checkout
@@ -57,14 +64,12 @@ InsightFace and the separate LIA route each passed 9/9 frames on CUDA.
 
 ONNX Runtime executed the CUDA probe in both the main process and a
 spawned worker after Torch preload. OpenCL was absent, so its device check
-was skipped. The Torch merger worked without it. Physical camera input
-and a native Linux desktop outside WSL remain unverified.
-**AMD ROCm has not been tested on AMD hardware.**
+was skipped. The Torch merger worked without it.
 
 ## Torch inference and model loading
 
 The full installation supports switching back to ONNX Runtime. The smaller
-[requirements file](../../requirements-torch.txt) omits that runtime.
+[requirements file](../requirements-torch.txt) omits that runtime.
 Both installations can read original DFM and ONNX weights. A Torch-only
 launch skips provider discovery. In a mixed launch the parent discovers
 providers once and passes the device list to its workers.
@@ -75,7 +80,7 @@ in one of these models. The two-pass tests compare the second input, both
 retained masks and the final face against two separate FP32 calls. They
 cover both byte and float input, resized crops and multiple faces.
 
-Windows [AMP tests](DFM_CONTRACT.md#amp-morph-control) used the original
+Windows [AMP tests](MODEL_COMPATIBILITY.md#amp-morph-control) used the original
 TensorFlow and Torch DeepFaceLab exporters. Both FP32 and FP16 exports
 ran on Torch CPU, CUDA and CUDA graph replay. The six-model suite passed
 all 27 recorded stages on each path. Separate tests covered the default
@@ -85,7 +90,7 @@ identical faces and masks with those shared weights on CUDA. As the Morph
 slider changed across ten worker runs, the face and both masks matched
 direct two-pass inference on all 180 frames.
 
-The [checkpoint converter](DFM_CONTRACT.md#checkpoints) can prepare the
+The [checkpoint converter](MODEL_COMPATIBILITY.md#checkpoints) can prepare the
 bundled models as well as a DFM. Torch reuses the InsightFace identity
 projection from the imported weights. This saves a second read of the
 swap model. A Windows environment without ONNX Runtime passed the DFM,
@@ -120,17 +125,21 @@ a grid.
   single-pass inference.
 - Unmasked 8-bit BGR gamma correction uses a per-channel lookup table.
   All 400 slider positions matched the previous calculation.
-- CUDA graph replay is opt-in with `--dfm-cuda-graph`. It uses fixed-size
-  NVIDIA inputs and separate captures for the outputs of each pass. An
+- Choosing **NVIDIA** with PyTorch in the launcher enables CUDA graph
+  replay for single-crop DFM inference. To request it when bypassing the
+  launcher settings, use [`--torch-only --dfm-cuda-graph`](INSTALLATION.md#command-line-options).
+  Replay uses fixed-size inputs and separate captures for each pass. An
   unsupported capture warns once and returns to regular Torch execution.
   Capture takes time and retains buffers, so test it with the intended model.
 - Reusing input buffers, pinned input, packed outputs and batching did not
-  show a consistent advantage. FP16 produced non-finite values. BF16 and
-  some mixed-precision variants failed the two-pass mask checks.
+  show a consistent advantage. Running inference in FP16 produced non-finite
+  values. [FP16 exports](MODEL_COMPATIBILITY.md#amp-morph-control) still
+  work because the application runs them in FP32. BF16 and some
+  mixed-precision variants failed the two-pass mask checks.
   `torch.compile` ran in a separate environment with Triton, but startup
   was slow and automatic layout changes greatly increased memory use on
   one model. These experiments remain outside the application.
 
-See [setup](PHASE0_ENVIRONMENT.md), [DFM](DFM_CONTRACT.md),
-[merger semantics](MERGER_SEMANTICS.md) and [the plan](IMPLEMENTATION_PLAN.md).
+See [architecture](development/ARCHITECTURE.md), [DFM inference](MODEL_COMPATIBILITY.md#dfm-inputs-and-outputs)
+and [merger behavior](development/MERGER_SEMANTICS.md).
 Generated tensors, timings, model digests and device details stay local.

@@ -1,0 +1,134 @@
+# Installation and startup
+
+| Environment | First launch |
+| --- | --- |
+| Windows source checkout | Follow [NVIDIA setup on Windows](#nvidia-setup-on-windows). You can also select CPU at startup. |
+| Portable Windows build | Extract the entire archive to a writable location and double-click `DeepFaceLive.bat`. |
+| Linux desktop or WSL 2 | Follow the [Linux setup guide](../build/linux/README.md), then run `./DeepFaceLive.sh`. |
+| AMD ROCm | Check the [experimental AMD instructions](#amd-gpus) before installing PyTorch. |
+
+Each launcher uses the `userdata/` folder next to it by default. Run from
+source to pick up code changes on restart. Building a ZIP is optional.
+
+## NVIDIA setup on Windows
+
+Use CPython 3.13 x64 on Windows. Download the official CUDA wheel linked
+in [requirements-modernization.txt](../requirements-modernization.txt)
+and supply its path at install time. Run these commands from the project root.
+For video input, first put standalone `ffmpeg.exe` and `ffprobe.exe` in
+`.local/ffmpeg/` or make them available on PATH.
+
+```powershell
+python -m venv .venv-modernization
+$wheel = Read-Host 'Path to the Torch wheel'
+.\tools\venv_install.ps1 -TorchWheel $wheel
+$python = '.\.venv-modernization\Scripts\python.exe'
+& $python main.py dev merge_large_files
+.\DeepFaceLive.bat
+```
+
+To omit ONNX Runtime from a fresh Windows environment, replace the
+installer line above with the following command. The smaller requirements
+file includes the ONNX parser for original model files. Use the full
+requirements for the original backends, reference tests or portable builder.
+
+```powershell
+.\tools\venv_install.ps1 -TorchWheel $wheel -Requirements .\requirements-torch.txt
+```
+
+The first launch copies the bundled samples and portraits into the default
+workspace if their directories are missing. Existing directories are preserved.
+[DFM checkpoint conversion](MODEL_COMPATIBILITY.md#checkpoints) is optional.
+
+Keep the split files for verification. To rebuild in another venv, pass
+its Python executable via `-VenvPy`. When that environment already has
+the pinned Torch version the installer can run without `-TorchWheel`.
+Recreate a moved venv because it contains absolute interpreter paths.
+
+## AMD GPUs
+
+**Experimental. This path has not been tested on AMD hardware.**
+
+The device list uses PyTorch's GPU discovery independently of ONNX Runtime.
+On a [supported AMD configuration](https://rocm.docs.amd.com/en/latest/compatibility/compatibility-matrix.html),
+use a separate environment with [PyTorch for ROCm](https://rocm.docs.amd.com/projects/ai-ecosystem/en/latest/frameworks/pytorch/install.html).
+Check that `torch.version.hip` is set and `torch.cuda.is_available()` is true.
+PyTorch uses the same [device API for HIP and CUDA](https://docs.pytorch.org/docs/2.14/notes/hip.html).
+Choose **AMD** at startup. The panels show **Torch ROCm** with a device index.
+The CUDA installer and existing CUDA ZIP do not install ROCm.
+
+## Startup settings
+
+The first launch uses English. Changing the language in DeepFaceLive
+also changes the next startup dialog. After 15 seconds the application
+starts with the saved options for this workspace. Click **Start now** or
+press Enter to skip the wait.
+
+- **Device** shows the selection for this launch. Choose **NVIDIA**,
+  **AMD** (experimental) or **CPU**. The first launch prefers NVIDIA.
+  The launcher selects the matching devices in the processing panels.
+  GPUs unavailable to the current engine appear in gray and cannot be
+  selected. CPU is always selectable. If your saved GPU is unavailable,
+  the dialog shows CPU and the main window title identifies the missing
+  GPU. Starting without edits keeps your saved preference.
+- **Disable Torch** uses the original ONNX Runtime engine and the original
+  merger options. Leave it unchecked for Torch. Changing this checkbox
+  refreshes the device list. If only one engine is installed, the checkbox
+  shows the available choice and cannot be changed.
+
+Open the device list, click the checkbox or choose **Change settings** to
+pause the countdown. **Save and start** remembers the choices. **Back**
+discards edits and restarts the countdown. **Restore defaults** resets
+both options in the dialog. Esc or closing the dialog cancels startup.
+
+To try the DFM workflow, put a local `.dfm` file in
+`userdata/dfm_models/` before starting. In **File source**, choose **Video file** and open
+`userdata/samples/Woman1.mp4`. Select the model in **Face swap (DFM)**.
+Each panel remembers manual device changes separately for each startup
+device and engine.
+
+## Command-line options
+
+Use `--userdata-dir` to select another workspace. On Linux, replace
+`.\DeepFaceLive.bat` with `./DeepFaceLive.sh` in the examples. The Windows
+launcher adds the Torch DLL and FFmpeg directories to the process search path.
+
+Passing any of the following inference options bypasses the countdown
+and the saved startup options for one run. The original per-panel device
+selectors remain available.
+
+- `.\DeepFaceLive.bat --no-cuda` hides CUDA and ROCm devices.
+- `.\DeepFaceLive.bat --torch-only` skips ONNX Runtime and uses regular
+  Torch execution. Select a Torch device in each neural inference panel.
+- `.\DeepFaceLive.bat --torch-only --dfm-cuda-graph` also enables CUDA
+  graph replay for single-crop DFM inference. The **NVIDIA** startup option
+  enables this automatically with Torch. The first call for a new pass
+  configuration captures the graph and reserves additional GPU memory.
+  CPU, ROCm and ONNX Runtime do not use CUDA graphs.
+
+Run `python main.py run DeepFaceLive` in the configured environment to
+select Torch and original engines independently without the launcher.
+
+## Build a portable Windows copy
+
+Run the builder in the same checkout. It uses the installed environment.
+
+```powershell
+& .\.venv-modernization\Scripts\python.exe build/windows/build_torch.py --ffmpeg-dir .local/ffmpeg --zip
+```
+
+This creates `dist/DeepFaceLive_Torch/` and the adjacent ZIP. Omit
+`--ffmpeg-dir` to use standalone binaries on PATH. For another build, append
+`--output dist/DeepFaceLive_Torch_next` or choose any new output name.
+An existing output is never cleared.
+
+The portable folder includes CPython, the runtime packages, the application,
+its bundled models and FFmpeg under `_internal/`. Extract the entire ZIP
+to a writable location before starting. Personal DFM models, live settings
+and test reports are excluded. Rebuild to pick up later source changes.
+
+## Next steps
+
+Try the [sample video](../README.md#try-a-swap-with-the-sample-video) or
+[load your own model](MODEL_COMPATIBILITY.md). For development, see the
+[testing guide](development/TESTING.md) and [validation results](VALIDATION.md).

@@ -1,6 +1,6 @@
 # DeepFaceLive on Linux and WSL 2
 
-Run the `torch-port` checkout with [DeepFaceLive.sh](../../DeepFaceLive.sh).
+Run this checkout with [DeepFaceLive.sh](../../DeepFaceLive.sh).
 This uses the same application, models and worker processes as the Windows
 launcher. The older Dockerfile in this directory clones the original upstream
 repository. Its `start.sh` does not run this checkout.
@@ -47,7 +47,7 @@ python -m pip install torch==2.14.0 --index-url https://download.pytorch.org/whl
 
 **AMD ROCm is experimental and has not been tested on AMD hardware.**
 For a supported AMD configuration, follow the
-[ROCm instructions](../../docs/modernization/PHASE0_ENVIRONMENT.md#amd-gpus)
+[ROCm instructions](../../docs/INSTALLATION.md#amd-gpus)
 in a separate environment. Neither wheel above includes ROCm.
 
 ## Start the application
@@ -79,7 +79,7 @@ The default workspace is `userdata/`. Put a local `.dfm` in
 and select the local model in the DFM panel. The launcher selects the
 devices for you. Torch merging works without OpenCL.
 
-The [inference options](../../docs/modernization/PHASE0_ENVIRONMENT.md#command-line-options)
+The [inference options](../../docs/INSTALLATION.md#command-line-options)
 skip the countdown for one run. Use `./DeepFaceLive.sh --torch-only`
 to select Torch devices manually without CUDA graphs. Add
 `--dfm-cuda-graph` for single-crop DFM graph replay, which the **NVIDIA**
@@ -87,7 +87,7 @@ startup option enables automatically with Torch. This uses additional GPU
 memory. CPU and ROCm keep their regular Torch execution.
 
 After assembling the models, `python -m tools.convert_dfm --bundled` can
-[prepare Torch checkpoints](../../docs/modernization/DFM_CONTRACT.md#checkpoints)
+[prepare Torch checkpoints](../../docs/MODEL_COMPATIBILITY.md#checkpoints)
 for faster loading.
 
 When sharing a checkout with Windows, use a separate workspace to keep
@@ -99,5 +99,5 @@ saved paths and settings independent.
 
 Place models in that workspace's `dfm_models/` and open sample videos from
 `build/samples/` in the checkout. See the
-[validation results](../../docs/modernization/PHASE1_STATE.md) for the
+[validation results](../../docs/VALIDATION.md) for the
 tested configurations.

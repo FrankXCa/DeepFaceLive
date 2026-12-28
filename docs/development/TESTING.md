@@ -1,24 +1,67 @@
-# Comparing the original and Torch pipelines
+# Testing DeepFaceLive
 
-Run the commands at the repository root after [setup](PHASE0_ENVIRONMENT.md).
-The scripts use the original workers and shared-memory packets. Stage tests
-run one worker tick at a time. S6 separately exercises the actual processes.
+Use the [full installation](../INSTALLATION.md) for pytest and comparisons
+against the original backends. Run commands from the repository root.
+Examples use PowerShell. On Linux, activate the environment described in
+[Linux setup](../../build/linux/README.md), skip the `$python` assignment
+and use `python` in place of `& $python`.
 
-## Inputs
+## Unit and smoke tests
 
-`tests/parity/fixtures` contains three recipes. Two decode a total of three
-detector-positive frames from the bundled videos. The other clip supplies
-a source identity. The third recipe recreates a synthetic sequence from
-a fixed seed for empty detections and isolated face tests. The runner checks
-the frame digests in memory. No generated frames are needed in the checkout.
+Run pytest first. The final two commands exercise NVIDIA CUDA. For CPU,
+replace `--torch-pipeline cuda` with `--torch-pipeline cpu --no-cuda`.
+
+```powershell
+$python = '.\.venv-modernization\Scripts\python.exe'
+& $python -m pytest -q tests
+& $python tools/smoke_test.py --out .smoke_out/plain
+& $python tools/smoke_test.py --torch-preload --out .smoke_out/preload
+& $python tools/smoke_test.py --stage S6 --torch-pipeline cuda --route insight --out .smoke_out/insight
+& $python tools/smoke_test.py --stage S6 --torch-pipeline cuda --route animator --out .smoke_out/animator
+```
+
+For the DFM route, place a test model in `.smoke_userdata/dfm_models/` and
+use `--route dfm` with a separate output directory. Keep the test workspace
+separate from live application settings.
+
+S3 verifies actual provider execution. Torch preload makes the wheel's
+CUDA and cuDNN libraries available to the probe. A standalone ORT process
+can select CPU even when it lists CUDA. DirectML depends on the ORT build.
+The original GPU merger requires OpenCL. See the [stage checks](#what-a-stage-checks) and
+[verified configurations](../VALIDATION.md).
+
+S4 checks the six groups of split model parts against
+[`REPO_SPLIT_LAYOUT`](../../tools/smoke_test.py). Keep the parts when
+assembling the weights. User-provided DFM files are separate from these
+bundled assets.
+
+## Stage comparisons
+
+The scripts exercise the [processing pipeline](ARCHITECTURE.md#frame-flow)
+one worker tick at a time using shared-memory packets. S6 separately runs
+the actual worker processes. When changing a kernel or numeric precision,
+compare its outputs with the corresponding reference before timing it.
+
+### Inputs
+
+[`tests/parity/fixtures`](../../tests/parity/fixtures/) contains three recipes.
+Two use the bundled videos to produce three frames with detectable faces.
+The third recreates a synthetic sequence from a fixed seed for empty
+detections and isolated face tests. The runner checks the frame digests
+in memory. No generated frames are needed in the checkout.
 
 Put local `.dfm` files under `.dfm_fixtures/` or pass `--models <directory>`.
 No downloads are needed. With no DFM weights, T3–T5 report `DFM_MISSING`.
 T6–T9 can still exercise the InsightFace and animator paths. The full merger
-matrix requires a DFM recording. The [DFM contract](DFM_CONTRACT.md) describes
-the model format and the small generated models used by pytest.
+matrix requires a DFM recording. See [DFM inputs and outputs](../MODEL_COMPATIBILITY.md#dfm-inputs-and-outputs)
+and [merger behavior](MERGER_SEMANTICS.md) for the expected values.
 
-## Commands
+### Commands
+
+On Linux, replace the two PowerShell path assignments with
+`gpu=artifacts/parity/cpu-opencl` and `cpu=artifacts/parity/cpu-cpu`.
+For a CPU-only comparison, use the CPU recording and the commands that
+reference `$cpu`. The GPU comparison needs both OpenCL and NVIDIA CUDA.
 
 ```powershell
 $python = '.\.venv-modernization\Scripts\python.exe'
@@ -36,7 +79,8 @@ $cpu = 'artifacts/parity/cpu-cpu'
 & $python -m tools.parity.merger_matrix $cpu --full
 ```
 
-The last two comparisons isolate Torch inference and Torch merging.
+The two mixed `compare` commands isolate Torch inference and Torch merging.
+The `merger_matrix` commands exercise the full set of slider combinations.
 For secondary recordings use `--provider cuda` with each merger. Compare
 two recordings using `--candidate recording --target <other-recording>`.
 Use a distinct `--out` when keeping several reports. Reference manifests
@@ -70,13 +114,14 @@ as JSON null. Global SSIM and cosine similarity are diagnostic.
 Repeat a recording on the same backend before comparing implementations.
 OpenCL uses hard selection and CPU uses a continuous product. Keep those
 baselines separate. CUDA provider rounding can also change a mask after the
-first DFM output is converted to bytes. The [verification notes](PHASE1_STATE.md)
+first DFM output is converted to bytes. The [verification notes](../VALIDATION.md)
 record the tested scope. These tolerances cover these fixtures only.
 
 ## Profiling
 
 After validating FP32, run the following with a local test DFM, a CUDA
-device and a matching reference recording.
+device and a matching reference recording. Use the same shell variables
+as in the [comparison commands](#commands).
 
 ```powershell
 & $python -m tools.parity.profile_pipeline .dfm_fixtures/example.dfm --runs 90
