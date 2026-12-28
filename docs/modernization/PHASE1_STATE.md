@@ -36,6 +36,28 @@ The latter is expected from binary versus continuous mask processing.
 The primary GPU target uses ORT CPU inference and OpenCL composition.
 CPU comparisons use ORT CPU inference and OpenCV composition.
 
+### Linux under WSL 2
+
+The [Linux launcher](../../build/linux/README.md) ran the Qt application
+offscreen with CPU and NVIDIA CUDA builds of PyTorch 2.14. Both sessions
+started eight default workers and saved settings on normal close. The XCB
+platform also connected to the WSL display. A clean checkout
+reassembled the split models, matched all 11 asset checksums and populated
+the default workspace. With the CPU-only wheel, the application decoded
+video with FFmpeg and ran a trained DFM without NVIDIA runtime packages.
+
+The 51 repository tests passed. The Linux CPU and CUDA pipelines each
+matched 27/27 recorded Windows stages. The original input hashes and
+comparison thresholds were used. DFM passed 12/12 frames on each device,
+including detection, landmarks, alignment, two-pass swap and composition.
+InsightFace and the separate LIA route each passed 9/9 frames on CUDA.
+
+ONNX Runtime executed the CUDA probe in both the main process and a
+spawned worker after Torch preload. OpenCL was absent, so its device check
+was skipped. The Torch merger worked without it. Physical camera input
+and a native Linux desktop outside WSL remain unverified.
+**AMD ROCm has not been tested on AMD hardware.**
+
 ## Performance decisions
 
 The profiler records synchronous worker times and a separate frame's tensor

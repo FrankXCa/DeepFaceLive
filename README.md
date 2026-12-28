@@ -11,11 +11,13 @@
 
 ## PyTorch support
 
-Torch CPU and NVIDIA CUDA have been tested on Windows.
+Torch CPU and NVIDIA CUDA have been tested on Windows and Linux under WSL 2.
+Use [DeepFaceLive.bat on Windows](docs/modernization/PHASE0_ENVIRONMENT.md)
+or [DeepFaceLive.sh on Linux](build/linux/README.md).
+
 **AMD ROCm is experimental and has not been tested on AMD hardware.**
 Only device selection and fallback have been simulated for ROCm.
-See [setup](docs/modernization/PHASE0_ENVIRONMENT.md) and
-[validation results](docs/modernization/PHASE1_STATE.md).
+See the [validation results](docs/modernization/PHASE1_STATE.md).
 
 <table align="center" border="0">
 
@@ -321,7 +323,7 @@ Windows
 <tr><td align="right">
 Linux
 </td><td align="left">
-<a href="build/linux">Build info</a>
+<a href="build/linux/README.md">Linux and WSL 2 installation</a>
 </td></tr>
 <tr><td align="right">
 Frequently asked questions

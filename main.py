@@ -50,7 +50,7 @@ def main():
     p = run_subparsers.add_parser('DeepFaceLive')
     p.add_argument('--userdata-dir', default=default_userdata, action=fixPathAction,
                    help="Workspace directory (default: userdata alongside main.py).")
-    p.add_argument('--no-cuda', action="store_true", default=False, help="Disable CUDA.")
+    p.add_argument('--no-cuda', action="store_true", default=False, help="Disable CUDA and ROCm devices.")
     p.set_defaults(func=run_DeepFaceLive)
 
     dev_parser = subparsers.add_parser("dev")

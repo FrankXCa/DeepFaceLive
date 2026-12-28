@@ -1,4 +1,8 @@
-# Running DeepFaceLive on Windows
+# Running DeepFaceLive
+
+For Linux and WSL 2, follow the [Linux setup](../../build/linux/README.md).
+
+## Windows
 
 Double-click `DeepFaceLive.bat` in a configured checkout or in the extracted
 portable folder. Each launcher keeps its own `userdata/` beside the batch
@@ -27,7 +31,7 @@ PyTorch uses the same [device API for HIP and CUDA](https://docs.pytorch.org/doc
 The launcher shows AMD devices as **Torch ROCm** with a device index.
 The CUDA installer and existing CUDA ZIP do not install ROCm.
 
-## NVIDIA setup
+## NVIDIA setup on Windows
 
 Use CPython 3.13 x64 on Windows. Download the official CUDA wheel linked
 in [requirements-modernization.txt](../../requirements-modernization.txt)
@@ -52,7 +56,7 @@ its Python executable via `-VenvPy`. When that environment already has
 the pinned Torch version the installer can run without `-TorchWheel`.
 Recreate a moved venv because it contains absolute interpreter paths.
 
-## Build a portable copy
+## Build a portable Windows copy
 
 Run the builder in the same checkout. It uses the installed environment.
 
@@ -70,7 +74,7 @@ its bundled models and FFmpeg under `_internal/`. Extract the entire ZIP
 to a writable location before starting. Personal DFM models, live settings
 and test reports are excluded. Rebuild to pick up later source changes.
 
-## Tests
+## Windows tests
 
 ```powershell
 & $python -m pytest -q tests

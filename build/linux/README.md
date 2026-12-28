@@ -1,20 +1,79 @@
-# DeepFaceLive Docker
+# DeepFaceLive on Linux and WSL 2
 
-### Requirements
+Run the `torch-port` checkout with [DeepFaceLive.sh](../../DeepFaceLive.sh).
+This uses the same application, models and worker processes as the Windows
+launcher. The older Dockerfile in this directory clones the original upstream
+repository. Its `start.sh` does not run this checkout.
 
-* nvidia-driver-470 (current)
-* cuda 11.4 (current)
+## Set up the environment
 
-### Setup
+Use Linux x86-64 with CPython 3.13, a graphical desktop or WSLg,
+and both `ffmpeg` and `ffprobe` on PATH. A Linux environment is required
+even when the checkout is shared with Windows. Keep the Windows venv intact.
 
+For a Debian desktop with Python 3.13, install the video and
+[Qt dependencies](https://doc.qt.io/qt-6/linux-requirements.html) if missing.
+
+```sh
+sudo apt install python3-venv ffmpeg libgl1 libegl1 libxkbcommon-x11-0 \
+    libxcb-cursor0 libxcb-icccm4 libxcb-image0 libxcb-keysyms1 libxcb-render-util0
 ```
-git clone DeepFaceLive
-cd DeepFaceLive/build/linux/
-# start.sh builds and runs container with proper options, then example.sh will start DeepFaceLive with example options
-./start.sh
 
-Usage of ./start.sh
-# -d specify a folder for DeepFaceLive data (videos, models, etc)
--d /home/user/DeepFaceLive_data
-# -c will pass through existing video devices such as /dev/video0 and /dev/video1, etc
+From the repository root, create a Linux virtual environment.
+
+```sh
+python3.13 -m venv .venv-linux
+. .venv-linux/bin/activate
+python -m pip install -r requirements-modernization.txt
 ```
+
+Install **one** PyTorch build. For NVIDIA with a compatible driver, first
+check that `nvidia-smi` works in Linux. On WSL 2, follow the
+[NVIDIA WSL guide](https://docs.nvidia.com/cuda/wsl-user-guide/index.html).
+
+```sh
+python -m pip install torch==2.14.0 --index-url https://download.pytorch.org/whl/cu130
+```
+
+For CPU-only operation, use the CPU wheel.
+
+```sh
+python -m pip install torch==2.14.0 --index-url https://download.pytorch.org/whl/cpu
+```
+
+**AMD ROCm is experimental and has not been tested on AMD hardware.**
+For a supported AMD configuration, follow the
+[ROCm instructions](../../docs/modernization/PHASE0_ENVIRONMENT.md#amd-gpus)
+in a separate environment. Neither wheel above includes ROCm.
+
+## Start the application
+
+Assemble the bundled models once after cloning. Keep the split files.
+
+```sh
+python main.py dev merge_large_files
+./DeepFaceLive.sh
+```
+
+For later launches, run `./DeepFaceLive.sh`. It uses the active environment,
+then `.venv-linux` if present, and otherwise `python3` on PATH. To select a
+specific interpreter, set `DFL_PYTHON` to its executable path. Use
+`./DeepFaceLive.sh --no-cuda` to hide both CUDA and ROCm devices.
+
+The default workspace is `userdata/`. Put a local `.dfm` in
+`userdata/dfm_models/`, open `userdata/samples/Woman1.mp4` in File Source,
+and choose **Torch CPU** or **Torch CUDA** in the detector, marker, DFM
+swapper and merger panels. Select the local model in the DFM panel.
+Torch merging works without OpenCL.
+
+When sharing a checkout with Windows, use a separate workspace to keep
+saved paths and settings independent.
+
+```sh
+./DeepFaceLive.sh --userdata-dir "$HOME/.local/share/DeepFaceLive"
+```
+
+Place models in that workspace's `dfm_models/` and open sample videos from
+`build/samples/` in the checkout. See the
+[validation results](../../docs/modernization/PHASE1_STATE.md) for the
+tested configurations.

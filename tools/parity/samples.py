@@ -4,6 +4,7 @@ import hashlib
 from io import BytesIO
 import json
 from pathlib import Path
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
 import cv2
 import numpy as np
@@ -51,7 +52,14 @@ def samples(fixtures=FIXTURES):
 
         frames = {f'frame_{i}': frame for i, frame in enumerate(images)}
         archive = BytesIO()
-        np.savez_compressed(archive, **frames)
+        # Reproduce the original NPZ metadata on every OS, including Linux.
+        with ZipFile(archive, 'w') as npz:
+            for name, frame in frames.items():
+                entry = ZipInfo(f'{name}.npy')
+                entry.create_system = 0  # Windows, as in the recorded recipes
+                entry.compress_type = ZIP_DEFLATED
+                with npz.open(entry, 'w', force_zip64=True) as output:
+                    np.save(output, frame, allow_pickle=False)
         digest = hashlib.sha256(archive.getbuffer()).hexdigest()
         if digest != recipe['frames_sha256']:
             raise ValueError(f'Recreated frames differ from the {path.parent.name} recipe')

@@ -3,6 +3,8 @@
 !*.md
 !/requirements*.txt
 !/DeepFaceLive.bat
+!/DeepFaceLive.sh
+!/.gitattributes
 !/build/
 !/build/windows/
 !/build/windows/build_torch.py

@@ -412,6 +412,8 @@ N of cacheddata:         {len(self._cached_data)}
 
 def _get_opencl_device_ids() -> List[CL.cl_device_id]:
     global _opencl_device_ids
+    if CL.clGetPlatformIDs is None:
+        return []
     if _opencl_device_ids is None:
         _opencl_device_ids = []
         device_types = CL.CL_DEVICE_TYPE_CPU | CL.CL_DEVICE_TYPE_ACCELERATOR | CL.CL_DEVICE_TYPE_GPU

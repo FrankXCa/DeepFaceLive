@@ -1,5 +1,6 @@
-# Windows x64, CPython 3.13. Run tools/venv_install.ps1 -TorchWheel <path>.
-# Install torch==2.14.0+cu130 separately using the official local wheel.
+# CPython 3.13 x86-64. Linux and WSL 2 setup is in build/linux/README.md.
+# On Windows run tools/venv_install.ps1 -TorchWheel <path>.
+# The Windows CUDA installer uses the following wheel.
 # https://download.pytorch.org/whl/torch/cu130/torch-2.14.0%2Bcu130-cp313-cp313-win_amd64.whl
 
 numpy==2.5.3

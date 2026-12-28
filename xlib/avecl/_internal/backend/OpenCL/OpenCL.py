@@ -8,17 +8,18 @@ from enum import IntEnum
 
 dlls_by_name = {}
 def dll_import(dll_name):
-    dll = dlls_by_name.get(dll_name, None)
-    if dll is None:
+    if dll_name not in dlls_by_name:
+        path = find_library(dll_name)
         try:
-            dll = ctypes.cdll.LoadLibrary(find_library(dll_name))
-        except:
-            pass
-        if dll is None:
-            raise RuntimeError(f'Unable to load {dll_name} library.')
-        dlls_by_name[dll_name] = dll
+            # CDLL(None) searches the process itself on Linux.
+            dlls_by_name[dll_name] = ctypes.CDLL(path) if path else None
+        except OSError:
+            dlls_by_name[dll_name] = None
 
     def decorator(func):
+        dll = dlls_by_name[dll_name]
+        if dll is None:
+            return None
         dll_func = getattr(dll, func.__name__)
         anno = list(func.__annotations__.values())
         dll_func.argtypes = anno[:-1]
