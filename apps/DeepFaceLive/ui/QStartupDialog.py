@@ -8,7 +8,7 @@ from xlib import qt as qtx
 class QStartupDialog(qtx.QDialog):
     """Let a normal launch continue unattended, or pause to edit its options."""
 
-    SECONDS = 5
+    SECONDS = 15
 
     def __init__(self, saved):
         super().__init__()

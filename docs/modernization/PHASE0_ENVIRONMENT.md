@@ -11,7 +11,7 @@ file. Use the checkout during development. Restart it to pick up code changes.
 ### Startup settings
 
 The first launch uses English. Changing the language in DeepFaceLive
-also changes the next startup dialog. After five seconds the application
+also changes the next startup dialog. After 15 seconds the application
 starts with the saved options for this workspace. Click **Start now** or
 press Enter to skip the wait.
 
