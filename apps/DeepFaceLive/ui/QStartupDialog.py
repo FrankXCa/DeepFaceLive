@@ -1,6 +1,7 @@
 from importlib.util import find_spec
 
 from localization import L
+from modelhub.runtime import available_device_families
 from resources.fonts import QXFontDB
 from xlib import qt as qtx
 
@@ -28,7 +29,11 @@ class QStartupDialog(qtx.QDialog):
             QCheckBox::indicator { width: 15px; height: 15px; }
             QCheckBox::indicator:unchecked { background: #24282e; border: 1px solid #8e9bae; border-radius: 3px; }
             QCheckBox::indicator:unchecked:disabled { border-color: #535e6e; }
-            QComboBox { padding: 6px 10px; background: #373e48; color: #f4f6fa; }
+            QComboBox { combobox-popup: 0; padding: 6px 10px; background: #373e48; color: #f4f6fa; }
+            QComboBox QAbstractItemView { background: #2b3038; color: #f4f6fa; }
+            QComboBox QAbstractItemView::item { padding: 5px 8px; }
+            QComboBox QAbstractItemView::item:selected:enabled { background: #415a76; color: #f4f6fa; }
+            QComboBox QAbstractItemView::item:disabled { color: #858e9b; }
             QPushButton { padding: 7px 13px; background: #373e48; border: 1px solid #515a68;
                           border-radius: 5px; color: #f4f6fa; }
             QPushButton:hover { background: #47525f; }
@@ -67,18 +72,20 @@ class QStartupDialog(qtx.QDialog):
         row.addWidget(device_label)
         row.addSpacing(12)
         self._device = qtx.QComboBox()
+        self._device.setMinimumWidth(264)
+        self._device.setItemDelegate(qtx.QStyledItemDelegate(self._device))
         device_label.setBuddy(self._device)
         self._device.setAccessibleName(device_label.text())
         self._device.addItem(self._text('nvidia'), 'NVIDIA')
         self._device.addItem(self._text('amd'), 'AMD')
         self._device.addItem('CPU', 'CPU')
-        self._device.activated.connect(self._edit)
+        self._device.activated.connect(self._select_device)
         row.addWidget(self._device, 1)
         layout.addLayout(row)
-        fallback = qtx.QLabel(self._text('fallback'))
-        fallback.setObjectName('detail')
-        fallback.setFont(QXFontDB.get_default_font(size=9))
-        layout.addWidget(fallback)
+        self._device_hint = qtx.QLabel()
+        self._device_hint.setObjectName('detail')
+        self._device_hint.setFont(QXFontDB.get_default_font(size=9))
+        layout.addWidget(self._device_hint)
 
         layout.addSpacing(10)
         self._disable = qtx.QCheckBox(self._text('disable'))
@@ -86,11 +93,13 @@ class QStartupDialog(qtx.QDialog):
         self._legacy_only = has_ort and find_spec('torch') is None
         self._disable.setEnabled(has_ort and not self._legacy_only)
         self._disable.pressed.connect(self._edit)
+        self._disable.toggled.connect(
+            lambda: self._refresh_devices(self.fallback_from or self._device.currentData()))
         layout.addWidget(self._disable)
         hint = qtx.QLabel(self._text('legacy' if has_ort else 'missing'))
         hint.setObjectName('detail')
         hint.setIndent(26)
-        hint.setFont(fallback.font())
+        hint.setFont(self._device_hint.font())
         self._disable.setAccessibleDescription(hint.text())
         layout.addWidget(hint)
 
@@ -135,9 +144,27 @@ class QStartupDialog(qtx.QDialog):
         return {'device': self._device.currentData(), 'disable_torch': self._disable.isChecked()}
 
     def _load(self, options):
-        self._device.setCurrentIndex(max(0, self._device.findData(options.get('device', 'NVIDIA'))))
         disable = options.get('disable_torch', False) if self._disable.isEnabled() else self._legacy_only
-        self._disable.setChecked(disable)
+        with qtx.QSignalBlocker(self._disable):
+            self._disable.setChecked(disable)
+        self._refresh_devices(options.get('device', 'NVIDIA'))
+
+    def _refresh_devices(self, preferred):
+        available = available_device_families(self._disable.isChecked())
+        for i in range(self._device.count()):
+            self._device.model().item(i).setEnabled(self._device.itemData(i) in available)
+
+        # Keep a GPU preference across engine changes until the user picks another device.
+        self.fallback_from = preferred if preferred not in available else None
+        active = 'CPU' if self.fallback_from else preferred
+        self._device.setCurrentIndex(self._device.findData(active))
+        self._device_hint.setText(self._text('cpu_active').format(self.fallback_from)
+                                  if self.fallback_from else self._text('availability'))
+
+    def _select_device(self):
+        self._edit()
+        self.fallback_from = None
+        self._device_hint.setText(self._text('availability'))
 
     def _count_down(self):
         self.editing = False

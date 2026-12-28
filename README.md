@@ -18,8 +18,9 @@ The launcher starts in English with **NVIDIA** and Torch by default.
 It waits 15 seconds, then uses your saved settings. Select **NVIDIA**,
 **AMD** or **CPU** to pause the countdown. Check **Disable Torch** to
 use the original ONNX Runtime engine. Choose **Save and start** to
-remember the settings. If the selected GPU is unavailable, the launcher
-uses CPU for that session.
+remember the settings. GPUs unavailable to the selected engine are grayed
+out. CPU stays selectable. If a saved GPU is unavailable, the launcher
+shows CPU for that session and keeps your saved preference.
 
 Torch can open SAEHD and [AMP DFM files](docs/modernization/DFM_CONTRACT.md#amp-morph-control)
 directly. AMP supports the Morph slider with both the original and Torch

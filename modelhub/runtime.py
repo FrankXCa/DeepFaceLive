@@ -66,14 +66,19 @@ def device_family(device):
         return 'NVIDIA'
 
 
+def available_device_families(disable_torch):
+    """Return the device choices supported by the selected inference engine."""
+    devices = ort.get_available_devices_info() if disable_torch else torch_devices()
+    return {'CPU'} | {family for d in devices if (family := device_family(d))}
+
+
 def configure_launch(device, disable_torch):
     """Resolve the requested engine and hardware before spawning any workers."""
     appargs.set_arg_bool('ORT_ONLY', disable_torch)
     appargs.set_arg_bool('TORCH_ONLY', not disable_torch)
     if device != 'CPU':
         appargs.set_arg_bool('NO_CUDA', False)
-        devices = ort.get_available_devices_info() if disable_torch else torch_devices()
-        if not any(device_family(d) == device for d in devices):
+        if device not in available_device_families(disable_torch):
             device = 'CPU'
     appargs.set_arg_str('DFL_DEVICE', device)
     appargs.set_arg_bool('NO_CUDA', device == 'CPU')

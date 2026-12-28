@@ -17,11 +17,14 @@ press Enter to skip the wait.
 
 - **Device** selects **NVIDIA** (default), **AMD** (experimental) or **CPU**.
   The launcher selects the matching devices in the processing panels.
-  If it cannot find the chosen GPU, the window title indicates CPU use
-  for this session. The saved GPU preference stays in place.
+  GPUs unavailable to the current engine appear in gray and cannot be
+  selected. CPU is always selectable. If your saved GPU is unavailable,
+  the dialog shows CPU and the main window title identifies the missing
+  GPU. Starting without edits keeps your saved preference.
 - **Disable Torch** uses the original ONNX Runtime engine and the original
-  merger options. Leave it unchecked for Torch. If only one engine is
-  installed, the checkbox shows the available choice and cannot be changed.
+  merger options. Leave it unchecked for Torch. Changing this checkbox
+  refreshes the device list. If only one engine is installed, the checkbox
+  shows the available choice and cannot be changed.
 
 Open the device list, click the checkbox or choose **Change settings** to
 pause the countdown. **Save and start** remembers the choices. **Back**

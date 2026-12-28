@@ -219,14 +219,14 @@ class Localization:
                 'ja-JP' : 'ONNX Runtime がインストールされていません。',
                 'de-DE' : 'ONNX Runtime ist nicht installiert.'},
 
-    'QStartupDialog.fallback':{
-                'en-US' : 'If the selected GPU is unavailable, the CPU will be used.',
-                'ru-RU' : 'Если видеокарта недоступна, будет использован процессор.',
-                'zh-CN' : '所选显卡不可用时将自动使用 CPU。',
-                'es-ES' : 'Si la GPU elegida no está disponible, se usará la CPU.',
-                'it-IT' : 'Se la GPU non è disponibile, verrà usata la CPU.',
-                'ja-JP' : '指定した GPU が使えない場合は CPU を使います。',
-                'de-DE' : 'Wenn die gewählte GPU nicht verfügbar ist, wird die CPU verwendet.'},
+    'QStartupDialog.availability':{
+                'en-US' : 'Unavailable GPUs are grayed out.',
+                'ru-RU' : 'Недоступные видеокарты выделены серым.',
+                'zh-CN' : '不可用的显卡会显示为灰色。',
+                'es-ES' : 'Las GPU no disponibles aparecen en gris.',
+                'it-IT' : 'Le GPU non disponibili sono in grigio.',
+                'ja-JP' : '利用できない GPU はグレーで表示されます。',
+                'de-DE' : 'Nicht verfügbare GPUs sind ausgegraut.'},
 
     'QStartupDialog.cpu_active':{
                 'en-US' : '{} unavailable. Using CPU.',

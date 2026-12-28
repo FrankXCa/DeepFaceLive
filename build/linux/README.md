@@ -69,9 +69,10 @@ dialog as the Windows launcher. The first launch uses English and
 **NVIDIA** with Torch. Wait 15 seconds to reuse the current settings, or
 select **NVIDIA**, **AMD** or **CPU** to pause the countdown.
 **Disable Torch** selects the original ONNX Runtime engine when installed.
-Choose **Save and start** to remember both options.
-An unavailable GPU falls back to CPU for the session. The launcher follows
-the language saved in the application.
+The launcher grays out GPUs the selected engine cannot use. CPU stays
+selectable. If a saved GPU is unavailable, the dialog shows CPU for the
+session. Choose **Save and start** to remember a new selection. The
+launcher follows the language saved in the application.
 
 The default workspace is `userdata/`. Put a local `.dfm` in
 `userdata/dfm_models/`, open `userdata/samples/Woman1.mp4` in File Source

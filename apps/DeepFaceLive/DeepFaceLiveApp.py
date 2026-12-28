@@ -249,6 +249,7 @@ class DeepFaceLiveApp(qtx.QXMainApplication):
         if dialog.editing and options != saved:
             self.set_app_data('startup_options', options)
             self._app_db.finish_pending_jobs()
+        self._fallback_from = dialog.fallback_from
         if configure_launch(**options) != options['device']:
             self._fallback_from = options['device']
         self._show_splash = False
