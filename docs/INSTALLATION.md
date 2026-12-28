@@ -2,7 +2,7 @@
 
 | Environment | First launch |
 | --- | --- |
-| Windows source checkout | Follow [NVIDIA setup on Windows](#nvidia-setup-on-windows). You can also select CPU at startup. |
+| Windows source checkout | Double-click `DeepFaceLive.bat` and [choose a runtime](#windows-first-run). |
 | Portable Windows build | Extract the entire archive to a writable location and double-click `DeepFaceLive.bat`. |
 | Linux desktop or WSL 2 | Follow the [Linux setup guide](../build/linux/README.md), then run `./DeepFaceLive.sh`. |
 | AMD ROCm | Check the [experimental AMD instructions](#amd-gpus) before installing PyTorch. |
@@ -10,7 +10,37 @@
 Each launcher uses the `userdata/` folder next to it by default. Run from
 source to pick up code changes on restart. Building a ZIP is optional.
 
+## Windows first run
+
+Use a writable folder on Windows 10 or 11 x64. Keep the whole source tree
+together. On first launch, `DeepFaceLive.bat` offers three choices.
+
+| Key | Action |
+| --- | --- |
+| **1** | Install the NVIDIA CUDA 13.0 build. It can also run on CPU. |
+| **2** | Install the smaller CPU build. Choose this for a VM without a GPU. |
+| **0** | Quit before downloading anything. |
+
+The first install needs internet access and the Windows tools PowerShell,
+`curl.exe` and `tar.exe`. Setup puts Python 3.13 and its packages under
+`.local/python/`, adds missing FFmpeg tools in `.local/ffmpeg/` and merges
+the bundled model parts. Keep those parts. No system Python is required.
+The [15-second startup dialog](#startup-settings) opens after setup. Later
+launches reuse this environment offline. The device menu selects among the
+devices supported by the installed build.
+
+If a download fails, check your connection and double-click the launcher
+again. To switch builds, close the app, remove only the automatically
+installed `.local/python/` folder and relaunch. Keep `userdata/` for your
+settings, portraits and models.
+
+Existing `.venv-modernization` environments take precedence. Portable builds
+use their included `_internal/` runtime and skip setup.
+
 ## NVIDIA setup on Windows
+
+This manual setup is for development, running the tests or building a
+portable copy. For normal use, follow [Windows first run](#windows-first-run).
 
 Use CPython 3.13 x64 on Windows. Download the official CUDA wheel linked
 in [requirements-modernization.txt](../requirements-modernization.txt)

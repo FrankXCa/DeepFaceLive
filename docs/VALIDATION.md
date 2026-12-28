@@ -17,6 +17,19 @@ stays on CPU. Torch uses FP32, including IEEE convolution and matrix multiplicat
 
 ## Windows
 
+The first-run installer passed on Windows x64 with both the CPU and
+NVIDIA builds. Both installations loaded PyTorch and ONNX Runtime and
+assembled all 11 bundled model files. The NVIDIA build detected CUDA.
+
+In a separate Windows 11 VM, the CPU test started from a clean source
+directory with no Python or FFmpeg on PATH. The batch file downloaded the
+runtime and video tools, then opened the 15-second countdown and started
+eight workers. After a reboot with the network adapter removed, the same
+launcher skipped setup and ran InsightFace on `Woman1.mp4` with a bundled
+portrait. The offscreen test observed all four previews, checked that the
+swapped face differed from the aligned input, and verified that the app
+saved its settings and exited normally.
+
 | Area | Result on the pinned Windows build |
 |---|---|
 | AMD ROCm | **Not tested on AMD hardware.** Simulations cover device discovery, indexing and CPU fallback. Model inference, numerical accuracy and performance on AMD GPUs remain unverified. |

@@ -26,27 +26,22 @@ run [supported models](docs/MODEL_COMPATIBILITY.md) without ONNX Runtime or Open
 
 ## Getting Started
 
-Already have a [portable Windows build](docs/INSTALLATION.md#build-a-portable-windows-copy)?
-Extract the entire archive and double-click `DeepFaceLive.bat` to
-[choose a device](#choose-a-device-at-startup).
+### Windows x64
 
-### Prerequisites
+1. Clone this branch or extract the full GitHub source archive to a writable folder.
+2. Double-click **`DeepFaceLive.bat`**. Press **1** for NVIDIA (CUDA) or **2** for CPU.
+3. Stay online while setup downloads Python, PyTorch, ONNX Runtime and video
+   tools, then assembles the bundled models. The startup dialog opens automatically.
 
-To run from source, you’ll need the following.
+The next double-click goes straight to the 15-second countdown, even offline.
+See [Windows setup](docs/INSTALLATION.md#windows-first-run) for download details,
+existing environments and portable builds. [AMD ROCm](docs/INSTALLATION.md#amd-gpus)
+requires manual setup and remains untested on AMD hardware.
 
-- **Windows or Linux** on x86-64. On Linux, use a graphical desktop or WSLg.
-- **Python 3.13** and a **PyTorch** build for your [device](#compatibility).
-- **FFmpeg** and **ffprobe** for video files.
+### Linux and WSL 2
 
-### Installation
-
-Follow the guide for your platform to install dependencies and assemble
-the bundled models once. Then use the launcher in the project root.
-
-| Platform | First-time setup | Launch after setup |
-| --- | --- | --- |
-| Windows | [NVIDIA setup](docs/INSTALLATION.md#nvidia-setup-on-windows) | Double-click `DeepFaceLive.bat` |
-| Linux or WSL 2 | [Linux setup](build/linux/README.md) | Run `./DeepFaceLive.sh` |
+Follow the [Linux setup guide](build/linux/README.md) for Python 3.13,
+PyTorch and FFmpeg, then run `./DeepFaceLive.sh` on a graphical desktop or WSLg.
 
 ### Choose a device at startup
 

@@ -19,11 +19,13 @@ Check your [installation](INSTALLATION.md) and the engine selected by
 If your saved GPU is unavailable, starting without changes keeps that
 preference for the next launch.
 
-### Why does the Windows launcher say Python was not found?
+### Do I need Python or an internet connection every time?
 
-For a source checkout, complete the [Windows setup](INSTALLATION.md#nvidia-setup-on-windows)
-in the project root. For a portable build, extract the entire archive
-and keep the launcher beside its `_internal/` directory.
+On Windows, the [first launch](INSTALLATION.md#windows-first-run) downloads
+a project-local Python and the selected runtime. Once setup completes,
+you can run offline. If setup is interrupted, run the launcher again.
+For a portable build, extract the entire archive and keep the launcher
+beside its `_internal/` directory.
 
 ## Models and image quality
 
