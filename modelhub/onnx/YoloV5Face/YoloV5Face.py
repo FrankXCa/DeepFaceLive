@@ -1,9 +1,17 @@
+from functools import lru_cache
 from pathlib import Path
 from typing import List
 import numpy as np
 from xlib import math as lib_math
 from xlib.image import ImageProcessor
 from modelhub.runtime import Device, create_session, get_available_devices_info
+
+
+@lru_cache(maxsize=3)
+def _prediction_grid(height, width):
+    # One grid for each of the three detector scales at the current resolution.
+    x, y = np.meshgrid(np.arange(width, dtype=np.float32), np.arange(height, dtype=np.float32))
+    return np.stack((x, y), axis=-1)
 
 
 class YoloV5Face:
@@ -120,12 +128,11 @@ class YoloV5Face:
         pred_w = pred.shape[-2]
         anchor = np.float32(anchor)[None,:,None,None,:]
 
-        _xv, _yv,  = np.meshgrid(np.arange(pred_w), np.arange(pred_h), )
-        grid = np.stack((_xv, _yv), 2).reshape((1, 1, pred_h, pred_w, 2)).astype(np.float32)
+        grid = _prediction_grid(pred_h, pred_w)
 
         stride = (img_w // pred_w, img_h // pred_h)
 
-        pred[..., [0,1,2,3,4] ] = YoloV5Face._np_sigmoid(pred[..., [0,1,2,3,4] ])
+        pred[..., :5] = YoloV5Face._np_sigmoid(pred[..., :5])
 
         pred[..., 0:2] = (pred[..., 0:2]*2 - 0.5 + grid) * stride
         pred[..., 2:4] = (pred[..., 2:4]*2)**2 * anchor

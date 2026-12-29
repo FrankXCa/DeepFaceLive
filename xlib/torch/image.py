@@ -6,7 +6,9 @@ from torch.nn import functional as F
 
 
 def from_image(image, device):
-    value = torch.as_tensor(np.ascontiguousarray(image), device=device)
+    # Queue NVIDIA uploads on the merge stream. The final CPU read in
+    # to_image waits for all of them. Keep ROCm transfers synchronous.
+    value = torch.from_numpy(np.ascontiguousarray(image)).to(device, non_blocking=not torch.version.hip)
     if value.ndim == 2:
         value = value.unsqueeze(-1)
     value = value.permute(2, 0, 1)
@@ -180,8 +182,11 @@ def transfer_color(target, source, mask, *, opencv=False):
 
 
 def compose(frame, face, mask, opacity, compression):
-    result = frame * (1-mask) + frame * mask * (1-opacity) + face * mask * opacity
+    if opacity == 1:
+        result = frame * (1-mask) + face * mask
+    else:
+        result = frame * (1-mask) + frame * mask * (1-opacity) + face * mask * opacity
     if compression:
         k = max(4., 127. - compression)
-        result = (result*k).floor()/k + 2./k
+        result.mul_(k).floor_().div_(k).add_(2./k)
     return result

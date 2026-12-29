@@ -31,8 +31,10 @@ resolves the engine and device family before workers start.
 
 - PyTorch enumerates CPU and available CUDA or ROCm devices. The launcher
   enables NVIDIA CUDA graph replay for DFM, single-face FaceMesh and
-  YOLOv5Face at 480 × 480. Other detector sizes run normally. ROCm uses PyTorch’s
-  CUDA device API, but its hardware support remains [unverified](../VALIDATION.md).
+  YOLOv5Face at 480 × 480. Other detector sizes run normally. YOLOv5Face
+  reuses a coordinate grid for each of its three detection scales.
+  ROCm uses PyTorch’s CUDA device API. Hardware support remains
+  [unverified](../VALIDATION.md).
 - **Disable Torch** selects ONNX Runtime for neural inference. Its available
   providers depend on the installed build and runtime libraries. A listed
   provider can still fall back to CPU. The S3 [smoke test](TESTING.md#unit-and-smoke-tests)
@@ -113,7 +115,9 @@ is optional for the PyTorch pipeline.
 - [TorchMerger](../../modelhub/torch/merger.py) follows the original OpenCV
   mask and color rules on CPU and the avecl OpenCL rules on NVIDIA GPUs.
   The original GPU merger needs a system OpenCL implementation. The PyTorch
-  merger runs without it.
+  merger runs without it. On NVIDIA, the merger queues image uploads on
+  the same CUDA stream and waits for the result when copying it back to
+  the CPU. At full opacity, blending skips the zero-weight background term.
 - Merging uses float32 through the last face, including values above one
   from optional [color compression](MERGER_SEMANTICS.md). For a merged
   output window or UDP stream, the NVIDIA Torch merger converts the final
