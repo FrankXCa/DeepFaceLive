@@ -168,6 +168,27 @@ class TorchSession:
         return self._arrays(self._forward(requested, self._inputs(feed)))
 
     @torch.inference_mode()
+    def run_yolov5_face(self, image):
+        """Upload one HWC byte frame and read back just the box and score logits."""
+        if self.device.type != 'cuda' or torch.version.hip:
+            return None
+
+        pixels = torch.from_numpy(image).to(self.device, non_blocking=True)
+        frame = pixels.permute(2, 0, 1).unsqueeze(0)
+        frame = frame.to(dtype=torch.float32, memory_format=torch.contiguous_format)
+        # A device divisor preserves ImageProcessor's float32 division for all 256 levels.
+        frame.div_(frame.new_full((), 255.))
+        heads = self._forward(self._output_names, [frame])
+
+        # Each of the three anchors has 16 channels. Combine the three scales
+        # for a single transfer, keeping the original anchor and cell order.
+        boxes = [head.reshape(3, 16, -1)[:, :5] for head in heads]
+        packed = torch.cat(boxes, dim=2).float().cpu()
+        parts = packed.split([box.shape[2] for box in boxes], dim=2)
+        return [part.reshape(1, 3, 5, *head.shape[-2:]).numpy()
+                for part, head in zip(parts, heads)]
+
+    @torch.inference_mode()
     def run_dfm(self, feed, crop_size, dtype, prepare_second, *, on_device=None):
         """Run one or two DFM passes and transfer only the requested image data."""
         args = self._inputs(feed)

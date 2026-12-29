@@ -31,9 +31,15 @@ resolves the engine and device family before workers start.
 
 - PyTorch enumerates CPU and available CUDA or ROCm devices. The launcher
   enables NVIDIA CUDA graph replay for DFM, single-face FaceMesh and
-  YOLOv5Face at 480 × 480. Other detector sizes run normally. YOLOv5Face
-  reuses a coordinate grid for each of its three detection scales.
-  ROCm uses PyTorch’s CUDA device API. Hardware support remains
+  YOLOv5Face at 480 × 480. Other detector sizes run normally.
+- [YOLOv5Face](../../modelhub/onnx/YoloV5Face/YoloV5Face.py) runs on every
+  frame it receives and reuses a coordinate grid for each of its three
+  detection scales. For single frames it checks scores before decoding
+  box coordinates, preserving candidate order. On NVIDIA, the
+  [Torch session](../../modelhub/torch/session.py) uploads a single 8-bit
+  image before float32 normalization and returns the box and score
+  channels in one transfer.
+- ROCm uses PyTorch’s CUDA device API. Hardware support remains
   [unverified](../VALIDATION.md).
 - **Disable Torch** selects ONNX Runtime for neural inference. Its available
   providers depend on the installed build and runtime libraries. A listed

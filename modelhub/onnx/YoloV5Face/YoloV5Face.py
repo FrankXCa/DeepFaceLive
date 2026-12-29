@@ -74,21 +74,18 @@ class YoloV5Face:
             ip.pad_to_next_divisor(64, 64)
             img_scale = 1.0
 
-        ip.ch(3).to_ufloat32()
-
-        _,H,W,_ = ip.get_dims()
-        
-        preds = self._get_preds(ip.get_image('NCHW'))
+        ip.ch(3)
+        _, _, W, _ = ip.get_dims()
+        preds = self._get_preds(ip, threshold)
 
         if augment:
-            rl_preds = self._get_preds( ip.flip_horizontal().get_image('NCHW') )
-            rl_preds[:,:,0] = W-rl_preds[:,:,0]
-            preds = np.concatenate([preds, rl_preds],1)
+            flipped = self._get_preds(ip.flip_horizontal(), threshold)
+            for other in flipped:
+                other[:, 0] = W - other[:, 0]
+            preds = [np.concatenate((a, b)) for a, b in zip(preds, flipped)]
 
         faces_per_batch = []
         for pred in preds:
-            pred = pred[pred[...,4] >= threshold]
-
             x,y,w,h,score = pred.T
 
             l, t, r, b = x-w/2, y-h/2, x+w/2, y+h/2
@@ -108,31 +105,50 @@ class YoloV5Face:
 
         return faces_per_batch
 
-    def _get_preds(self, img):
-        N,C,H,W = img.shape
-        preds = self._sess.run(None, {self._input_name: img})
-        # YoloV5Face returns 3x [N,C*16,H,W].
-        # C = [cx,cy,w,h,thres, 5*x,y of landmarks, cls_id ]
-        # Transpose and cut first 5 channels.
-        pred0, pred1, pred2 = [pred.reshape( (N,C,16,pred.shape[-2], pred.shape[-1]) ).transpose(0,1,3,4,2)[...,0:5] for pred in preds]
+    def _get_preds(self, ip, threshold):
+        n, h, w, _ = ip.get_dims()
+        heads = None
+        if n == 1 and ip.get_dtype() == np.uint8 and hasattr(self._sess, 'run_yolov5_face'):
+            heads = self._sess.run_yolov5_face(ip.get_image('HWC'))
 
-        pred0 = YoloV5Face.process_pred(pred0, W, H, anchor=[ [4,5],[8,10],[13,16] ]  ).reshape( (N, -1, 5) )
-        pred1 = YoloV5Face.process_pred(pred1, W, H, anchor=[ [23,29],[43,55],[73,105] ]  ).reshape( (N, -1, 5) )
-        pred2 = YoloV5Face.process_pred(pred2, W, H, anchor=[ [146,217],[231,300],[335,433] ]  ).reshape( (N, -1, 5) )
+        if heads is None:
+            img = ip.to_ufloat32().get_image('NCHW')
+            raw = self._sess.run(None, {self._input_name: img})
+            heads = [p.reshape(n, 3, 16, *p.shape[-2:])[:, :, :5] for p in raw]
 
-        return np.concatenate( [pred0, pred1, pred2], 1 )[...,:5]
+        anchors = ([[4, 5], [8, 10], [13, 16]],
+                   [[23, 29], [43, 55], [73, 105]],
+                   [[146, 217], [231, 300], [335, 433]])
+        preds = []
+        for head, anchor in zip(heads, anchors, strict=True):
+            pred = head.transpose(0, 1, 3, 4, 2)
+            pred = self.process_pred(pred, w, h, anchor, threshold)
+            preds.append(pred.reshape(n, -1, 5))
+        boxes = np.concatenate(preds, axis=1)
+        if n == 1:
+            return [boxes[0]]
+        return [p[p[:, 4] >= threshold] for p in boxes]
 
     @staticmethod
-    def process_pred(pred, img_w, img_h, anchor):
-        pred_h = pred.shape[-3]
-        pred_w = pred.shape[-2]
-        anchor = np.float32(anchor)[None,:,None,None,:]
-
+    def process_pred(pred, img_w, img_h, anchor, threshold=None):
+        pred_h, pred_w = pred.shape[-3:-1]
         grid = _prediction_grid(pred_h, pred_w)
-
         stride = (img_w // pred_w, img_h // pred_h)
+        anchor = np.float32(anchor)
 
-        pred[..., :5] = YoloV5Face._np_sigmoid(pred[..., :5])
+        if threshold is not None and len(pred) == 1:
+            # Filter a single frame before decoding. nonzero preserves the order
+            # used for equal scores in NMS. Batches can have different counts.
+            scores = YoloV5Face._np_sigmoid(pred[0, ..., 4])
+            a, y, x = np.nonzero(scores >= threshold)
+            pred = pred[:, a, y, x]
+            pred[..., :4] = YoloV5Face._np_sigmoid(pred[..., :4])
+            pred[..., 4] = scores[a, y, x]
+            grid = grid[y, x]
+            anchor = anchor[a]
+        else:
+            pred[..., :5] = YoloV5Face._np_sigmoid(pred[..., :5])
+            anchor = anchor[None, :, None, None, :]
 
         pred[..., 0:2] = (pred[..., 0:2]*2 - 0.5 + grid) * stride
         pred[..., 2:4] = (pred[..., 2:4]*2)**2 * anchor
