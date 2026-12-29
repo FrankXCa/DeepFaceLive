@@ -142,6 +142,8 @@ is optional for the PyTorch pipeline.
   For bilinear byte output with one mask, a single GPU pass samples the
   transformed crop, blends it and converts to BGR bytes. It applies color
   compression to the entire frame, including pixels outside the mask.
+  The result is copied to pinned host memory. The producing stream finishes
+  the copy before the worker reads the frame or shares it with other processes.
   Other interpolations and intermediate floating-point merges use the
   regular tensor operations.
 - Merging uses float32 through the last face, including values above one

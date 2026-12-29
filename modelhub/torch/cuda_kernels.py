@@ -193,4 +193,8 @@ def compose_frame(frame, crops, matrix, opacity, compression, rounded):
         kernel(grid=((width*height+255)//256, 1, 1), block=(256, 1, 1),
                args=[background, crops.contiguous(), output, width, height, w, h,
                      *im.inverse_affine(matrix), float(opacity), k, int(rounded)])
-    return output.cpu().numpy()
+    # Request pinned host storage for the full frame. Finish the copy on
+    # the producing stream before exposing its pixels to NumPy.
+    host = output.to('cpu', non_blocking=True)
+    torch.cuda.current_stream(device).synchronize()
+    return host.numpy()
