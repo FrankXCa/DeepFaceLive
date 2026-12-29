@@ -27,6 +27,9 @@ class QCameraSource(QBackendPanel):
         q_fps_label       = QLabelPopupInfo(label=L('@QCameraSource.fps'), popup_info_text=L('@QCameraSource.help.fps') )
         q_fps             = QSpinBoxCSWNumber(cs.fps, reflect_state_widgets=[q_fps_label])
 
+        q_low_latency_label = QLabelPopupInfo(label=L('@QCameraSource.low_latency'), popup_info_text=L('@QCameraSource.help.low_latency'))
+        q_low_latency = QCheckBoxCSWFlag(cs.low_latency, reflect_state_widgets=[q_low_latency_label])
+
         q_rotation_label  = QLabelPopupInfo(label=L('@QCameraSource.rotation') )
         q_rotation        = QComboBoxCSWDynamicSingleSwitch(cs.rotation, reflect_state_widgets=[q_rotation_label])
 
@@ -57,6 +60,9 @@ class QCameraSource(QBackendPanel):
         row += 1
         grid_l.addWidget(q_fps_label, row, 0, alignment=qtx.AlignRight | qtx.AlignVCenter  )
         grid_l.addWidget(q_fps, row, 1, alignment=qtx.AlignLeft )
+        row += 1
+        grid_l.addWidget(q_low_latency_label, row, 0, alignment=qtx.AlignRight | qtx.AlignVCenter)
+        grid_l.addWidget(q_low_latency, row, 1, alignment=qtx.AlignLeft)
         row += 1
         grid_l.addWidget(q_rotation_label, row, 0, alignment=qtx.AlignRight | qtx.AlignVCenter  )
         grid_l.addWidget(q_rotation, row, 1, alignment=qtx.AlignLeft )

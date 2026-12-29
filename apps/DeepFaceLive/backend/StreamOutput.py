@@ -25,13 +25,14 @@ class StreamOutput(BackendHost):
                        reemit_frame_signal : BackendSignal,
                        bc_in : BackendConnection,
                        save_default_path : Path = None,
-                       backend_db : BackendDB = None):
+                       backend_db : BackendDB = None,
+                       camera_progress=None):
 
         super().__init__(backend_db=backend_db,
                          sheet_cls=Sheet,
                          worker_cls=StreamOutputWorker,
                          worker_state_cls=WorkerState,
-                         worker_start_args=[weak_heap, reemit_frame_signal, bc_in, save_default_path] )
+                         worker_start_args=[weak_heap, reemit_frame_signal, bc_in, save_default_path, camera_progress] )
 
     def get_control_sheet(self) -> 'Sheet.Host': return super().get_control_sheet()
 
@@ -63,8 +64,9 @@ class StreamOutputWorker(BackendWorker):
 
     def on_start(self, weak_heap : BackendWeakHeap, reemit_frame_signal : BackendSignal,
                        bc_in : BackendConnection,
-                       save_default_path : Path):
+                       save_default_path : Path, camera_progress=None):
         self.weak_heap = weak_heap
+        self.camera_progress = camera_progress
         self.reemit_frame_signal = reemit_frame_signal
         self.bc_in = bc_in
 
@@ -119,6 +121,7 @@ class StreamOutputWorker(BackendWorker):
         cs.save_sequence_path.enable()
         cs.save_sequence_path.set_config( lib_csw.Paths.Config.Directory('Choose output sequence directory', directory_path=save_default_path) )
         cs.save_sequence_path.set_paths(state.sequence_path)
+        self._update_camera_progress()
 
         cs.save_fill_frame_gap.enable()
         cs.save_fill_frame_gap.set_flag(state.save_fill_frame_gap if state.save_fill_frame_gap is not None else True )
@@ -134,6 +137,8 @@ class StreamOutputWorker(BackendWorker):
         cs.stream_port.set_number(state.stream_port if state.stream_port is not None else 1234)
 
     def on_stop(self):
+        if self.camera_progress is not None:
+            self.camera_progress.value = -1.0
         self.bc_in.set_prefer_uint8(False)
         self._streamer.stop()
 
@@ -200,6 +205,10 @@ class StreamOutputWorker(BackendWorker):
         self.save_state()
         self.reemit_frame_signal.send()
 
+    def _update_camera_progress(self):
+        if self.camera_progress is not None:
+            self.camera_progress.value = 0.0 if self.get_state().sequence_path is None else -1.0
+
     def on_cs_save_sequence_path(self, paths : List[Path], prev_paths):
         state, cs = self.get_state(), self.get_control_sheet()
         cs.save_sequence_path_error.set_error(None)
@@ -207,6 +216,7 @@ class StreamOutputWorker(BackendWorker):
 
         if sequence_path is None or sequence_path.exists():
             state.sequence_path = sequence_path
+            self._update_camera_progress()
             cs.save_sequence_path.set_paths(sequence_path, block_event=True)
         else:
             cs.save_sequence_path_error.set_error(f'{sequence_path} does not exist.')
@@ -339,6 +349,12 @@ class StreamOutputWorker(BackendWorker):
                     self._streamer.push_frame(img, fps)
                 if state.is_showing_window:
                     cv2.imshow(self._wnd_name, img)
+
+        # Completed work includes frames without a face. File frames have no camera tick.
+        if bcd is not None and self.camera_progress is not None and state.sequence_path is None:
+            tick = bcd.get_camera_tick()
+            if tick is not None:
+                self.camera_progress.value = tick
 
         if state.is_showing_window:
             cv2.waitKey(1)

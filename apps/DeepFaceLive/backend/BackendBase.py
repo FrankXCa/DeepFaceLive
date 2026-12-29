@@ -59,6 +59,7 @@ class BackendConnectionData:
         self._frame_num = None
         self._frame_fps = None
         self._frame_timestamp = None
+        self._camera_tick = None
         self._merged_image_name = None
 
         self._face_swap_info_list = []
@@ -126,6 +127,9 @@ class BackendConnectionData:
     def set_frame_fps(self, frame_fps  : float): self._frame_fps = frame_fps
     def get_frame_timestamp(self) -> Union[float, None]: return self._frame_timestamp
     def set_frame_timestamp(self, frame_timestamp : float): self._frame_timestamp = frame_timestamp
+
+    def get_camera_tick(self): return self._camera_tick
+    def set_camera_tick(self, tick : float): self._camera_tick = tick
 
     def get_frame_image_name(self) -> Union[str, None]: return self._frame_image_name
     def set_frame_image_name(self, frame_image_name : str): self._frame_image_name = frame_image_name

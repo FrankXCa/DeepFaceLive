@@ -21,6 +21,22 @@ so some labels may differ.
 For a call, continue to [OBS Virtual Camera](VIDEO_CALLS.md#send-video-to-your-call).
 For a live stream or recording, check the audio timing below.
 
+## Reduce camera latency
+
+Start with **Stream output → Target delay** at **0 ms**. If movement still
+lags under load, enable **Camera source → Low latency**. This option is off
+by default. While four camera frames are in the pipeline, DeepFaceLive
+keeps reading the camera and skips new frames before face detection.
+The image can keep up with motion at the cost of a lower frame rate.
+
+For a 60 fps camera and OBS **Window Capture**, try **Low latency** first.
+Watch for a delay between your movements and the preview, even if the FPS
+counter looks good. If motion is uneven, try limiting the camera to 30 fps.
+
+This setting leaves **File source** unchanged and pauses automatically
+while **Save sequence** is active. It does not change your audio offset
+or the target delay.
+
 ## Sync the microphone
 
 **Target delay** applies to both the output window and UDP. New profiles

@@ -464,6 +464,24 @@ class Localization:
                 'ja-JP' : '1秒あたり何フレームをカメラ出力するか設定できます',
                 'de-DE' : 'Ausgabebilder pro Sekunde der Kamera.'},
 
+    'QCameraSource.low_latency':{
+                'en-US' : 'Low latency',
+                'ru-RU' : 'Малая задержка',
+                'zh-CN' : '低延迟',
+                'es-ES' : 'Baja latencia',
+                'it-IT' : 'Bassa latenza',
+                'ja-JP' : '低遅延',
+                'de-DE' : 'Geringe Latenz'},
+
+    'QCameraSource.help.low_latency':{
+                'en-US' : 'Skip incoming camera frames when four are still processing. Disabled while saving a sequence.',
+                'ru-RU' : 'Пропускать новые кадры камеры, пока обрабатываются четыре кадра. При сохранении кадров режим отключён.',
+                'zh-CN' : '已有四帧正在处理时，跳过新采集的摄像头画面。保存图像序列时停用。',
+                'es-ES' : 'Omite fotogramas de la cámara si aún se procesan cuatro. Se desactiva al guardar una secuencia.',
+                'it-IT' : 'Salta i nuovi fotogrammi della videocamera se quattro sono ancora in elaborazione. Si disattiva durante il salvataggio di una sequenza.',
+                'ja-JP' : '4 フレームを処理中の場合は、カメラの新しいフレームをスキップします。連番画像の保存中は無効です。',
+                'de-DE' : 'Überspringt neue Kamerabilder, solange vier Bilder verarbeitet werden. Beim Speichern einer Bildfolge ist die Option deaktiviert.'},
+
     'QCameraSource.rotation':{
                 'en-US' : 'Rotation',
                 'ru-RU' : 'Поворот',

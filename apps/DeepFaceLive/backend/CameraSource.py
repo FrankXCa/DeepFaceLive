@@ -1,5 +1,7 @@
+import multiprocessing
 import platform
 import time
+from collections import deque
 from datetime import datetime
 from enum import IntEnum
 from typing import List
@@ -17,11 +19,14 @@ from .BackendBase import (BackendConnection, BackendConnectionData, BackendDB,
 
 class CameraSource(BackendHost):
     def __init__(self, weak_heap :  BackendWeakHeap, bc_out : BackendConnection, backend_db : BackendDB = None):
+        # StreamOutput writes the last completed camera tick. A negative value
+        # disables admission control while output is stopped or saving a sequence.
+        self.frame_progress = multiprocessing.RawValue('d', -1.0)
         super().__init__(backend_db=backend_db,
                          sheet_cls=Sheet,
                          worker_cls=CameraSourceWorker,
                          worker_state_cls=WorkerState,
-                         worker_start_args=[weak_heap, bc_out] )
+                         worker_start_args=[weak_heap, bc_out, self.frame_progress] )
 
     def get_control_sheet(self) -> 'Sheet.Host': return super().get_control_sheet()
 
@@ -76,9 +81,11 @@ class CameraSourceWorker(BackendWorker):
     def get_state(self) -> 'WorkerState': return super().get_state()
     def get_control_sheet(self) -> 'Sheet.Worker': return super().get_control_sheet()
 
-    def on_start(self, weak_heap : BackendWeakHeap, bc_out : BackendConnection):
+    def on_start(self, weak_heap : BackendWeakHeap, bc_out : BackendConnection, frame_progress=None):
         self.weak_heap = weak_heap
         self.bc_out = bc_out
+        self.frame_progress = frame_progress
+        self.in_flight = deque(maxlen=4)
         self.bcd_uid = 0
         self.pending_bcd = None
         self.vcap = None
@@ -91,6 +98,7 @@ class CameraSourceWorker(BackendWorker):
         cs.device_idx.call_on_selected(self.on_cs_device_idx_selected)
         cs.resolution.call_on_selected(self.on_cs_resolution_selected)
         cs.fps.call_on_number(self.on_cs_fps)
+        cs.low_latency.call_on_flag(self.on_cs_low_latency)
         cs.rotation.call_on_selected(self.on_cs_rotation_selected)
         cs.flip_horizontal.call_on_flag(self.on_cs_flip_horizontal)
         cs.open_settings.call_on_signal(self.on_cs_open_settings)
@@ -143,6 +151,9 @@ class CameraSourceWorker(BackendWorker):
                 cs.fps.set_config(lib_csw.Number.Config(min=0, max=240, step=1.0, decimals=2, zero_is_auto=True, allow_instant_update=False))
                 cs.fps.set_number(state.fps if state.fps is not None else 0)
 
+                cs.low_latency.enable()
+                cs.low_latency.set_flag(state.low_latency)
+
                 cs.rotation.enable()
                 cs.rotation.set_choices(_RotationType, _RotationType_names, none_choice_name=None)
                 cs.rotation.select(state.rotation if state.rotation is not None else _RotationType.ROTATION_0)
@@ -191,6 +202,11 @@ class CameraSourceWorker(BackendWorker):
         cs.fps.set_number(fps)
         self.save_state()
 
+    def on_cs_low_latency(self, enabled):
+        self.get_state().low_latency = enabled
+        self.in_flight.clear()
+        self.save_state()
+
     def on_cs_rotation_selected(self, idx, _rot_type : _RotationType):
         cs, state = self.get_control_sheet(), self.get_state()
         state.rotation = _rot_type
@@ -231,6 +247,14 @@ class CameraSourceWorker(BackendWorker):
             state.settings_by_idx[state.device_idx] = settings
             self.save_state()
 
+    def _can_submit(self, tick):
+        completed = self.frame_progress.value
+        pending = self.in_flight
+        while pending and pending[0] <= completed:
+            pending.popleft()
+        # A worker restart can lose a frame. Allow one probe after a stalled pipeline.
+        return self.bc_out.is_full_read(1) and (len(pending) < pending.maxlen or tick - pending[-1] >= 5)
+
     def on_tick(self):
         if self.vcap is not None and not self.vcap.isOpened():
             self.set_vcap(None)
@@ -250,6 +274,16 @@ class CameraSourceWorker(BackendWorker):
                             self.last_timestamp = timestamp
                         else:
                             self.last_timestamp += 1.0 / fps
+
+                    # Keep reading the camera, but skip busy slots before copying or inferring.
+                    limited = state.low_latency and self.frame_progress is not None and self.frame_progress.value >= 0
+                    if limited:
+                        tick = time.monotonic()
+                        if not self._can_submit(tick):
+                            time.sleep(0.001)
+                            return
+                    else:
+                        self.in_flight.clear()
 
                     ip = ImageProcessor(img)
                     ip.ch(3).to_uint8()
@@ -279,6 +313,8 @@ class CameraSourceWorker(BackendWorker):
                     bcd.set_frame_num(bcd_uid)
                     bcd.set_frame_fps(self.frame_fps)
                     bcd.set_frame_timestamp(timestamp)
+                    if limited:
+                        bcd.set_camera_tick(tick)
                     bcd.set_image(frame_name, img)
                     self.stop_profile_timing()
                     self.pending_bcd = bcd
@@ -286,6 +322,9 @@ class CameraSourceWorker(BackendWorker):
         if self.pending_bcd is not None:
             if self.bc_out.is_full_read(1):
                 self.bc_out.write(self.pending_bcd)
+                tick = self.pending_bcd.get_camera_tick()
+                if tick is not None:
+                    self.in_flight.append(tick)
                 self.pending_bcd = None
 
         time.sleep(0.001)
@@ -325,6 +364,7 @@ class WorkerState(BackendWorkerState):
         self.driver : _DriverType = None
         self.resolution : _ResolutionType = None
         self.fps : float = None
+        self.low_latency : bool = False
         self.rotation : _RotationType = None
         self.flip_horizontal : bool = None
         self.settings_by_idx = {}
@@ -337,6 +377,7 @@ class Sheet:
             self.driver = lib_csw.DynamicSingleSwitch.Client()
             self.resolution = lib_csw.DynamicSingleSwitch.Client()
             self.fps = lib_csw.Number.Client()
+            self.low_latency = lib_csw.Flag.Client()
             self.rotation = lib_csw.DynamicSingleSwitch.Client()
             self.flip_horizontal = lib_csw.Flag.Client()
             self.open_settings = lib_csw.Signal.Client()
@@ -350,6 +391,7 @@ class Sheet:
             self.driver = lib_csw.DynamicSingleSwitch.Host()
             self.resolution = lib_csw.DynamicSingleSwitch.Host()
             self.fps = lib_csw.Number.Host()
+            self.low_latency = lib_csw.Flag.Host()
             self.rotation = lib_csw.DynamicSingleSwitch.Host()
             self.flip_horizontal = lib_csw.Flag.Host()
             self.open_settings = lib_csw.Signal.Host()
