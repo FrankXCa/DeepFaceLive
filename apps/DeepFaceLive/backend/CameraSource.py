@@ -253,7 +253,7 @@ class CameraSourceWorker(BackendWorker):
         while pending and pending[0] <= completed:
             pending.popleft()
         # A worker restart can lose a frame. Allow one probe after a stalled pipeline.
-        return self.bc_out.is_full_read(1) and (len(pending) < pending.maxlen or tick - pending[-1] >= 5)
+        return self.bc_out.is_full_read() and (len(pending) < pending.maxlen or tick - pending[-1] >= 5)
 
     def on_tick(self):
         if self.vcap is not None and not self.vcap.isOpened():
@@ -320,7 +320,7 @@ class CameraSourceWorker(BackendWorker):
                     self.pending_bcd = bcd
 
         if self.pending_bcd is not None:
-            if self.bc_out.is_full_read(1):
+            if self.bc_out.is_full_read():
                 self.bc_out.write(self.pending_bcd)
                 tick = self.pending_bcd.get_camera_tick()
                 if tick is not None:

@@ -1,5 +1,6 @@
 import multiprocessing
 import pickle
+import time
 from enum import IntEnum
 from typing import List, Union, Tuple
 
@@ -246,6 +247,14 @@ class BackendWorker(lib_csw.Worker):
         self._profile_timing_measurer = lib_time.AverageMeasurer(samples=120)
 
         self.active_device = None
+
+    def can_process_frame(self):
+        # Leave the next input in its queue until the downstream worker has
+        # picked up our last result. Yield briefly so controls stay responsive.
+        if self.bc_out.is_full_read():
+            return True
+        time.sleep(0.001)
+        return False
 
     def set_device_choices(self, choices, state, default=None):
         # Keep manual overrides separate for each launcher selection. A temporary

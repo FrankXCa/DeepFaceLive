@@ -1,5 +1,3 @@
-import time
-
 import numpy as np
 from xlib import os as lib_os
 from xlib.image import ImageProcessor
@@ -30,7 +28,6 @@ class FrameAdjusterWorker(BackendWorker):
         self.reemit_frame_signal = reemit_frame_signal
         self.bc_in = bc_in
         self.bc_out = bc_out
-        self.pending_bcd = None
 
         lib_os.set_timer_resolution(1)
 
@@ -65,7 +62,7 @@ class FrameAdjusterWorker(BackendWorker):
     def on_tick(self):
         state, cs = self.get_state(), self.get_control_sheet()
 
-        if self.pending_bcd is None:
+        if self.can_process_frame():
             self.start_profile_timing()
 
             bcd = self.bc_in.read(timeout=0.005)
@@ -83,14 +80,7 @@ class FrameAdjusterWorker(BackendWorker):
                         bcd.set_image(frame_image_name, ip.get_image('HWC'))
 
                 self.stop_profile_timing()
-                self.pending_bcd = bcd
-
-        if self.pending_bcd is not None:
-            if self.bc_out.is_full_read(1):
-                self.bc_out.write(self.pending_bcd)
-                self.pending_bcd = None
-            else:
-                time.sleep(0.001)
+                self.bc_out.write(bcd)
 
 class Sheet:
     class Host(lib_csw.Sheet.Host):

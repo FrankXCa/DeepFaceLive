@@ -1,4 +1,3 @@
-import time
 from pathlib import Path
 from typing import Dict
 
@@ -39,8 +38,6 @@ class FaceSwapDFMWorker(BackendWorker):
         self.bc_in = bc_in
         self.bc_out = bc_out
         self.dfm_models_path = dfm_models_path
-
-        self.pending_bcd = None
 
         self.dfm_model_initializer = None
         self.dfm_model = None
@@ -285,7 +282,7 @@ class FaceSwapDFMWorker(BackendWorker):
             if events.download_progress is not None:
                 cs.model_dl_progress.set_progress(events.download_progress)
 
-        if self.pending_bcd is None:
+        if self.can_process_frame():
             self.start_profile_timing()
 
             bcd = self.bc_in.read(timeout=0.005)
@@ -334,14 +331,7 @@ class FaceSwapDFMWorker(BackendWorker):
                             bcd.set_image(fsi.face_swap_mask_name, celeb_face_mask_img)
 
                 self.stop_profile_timing()
-                self.pending_bcd = bcd
-
-        if self.pending_bcd is not None:
-            if self.bc_out.is_full_read(1):
-                self.bc_out.write(self.pending_bcd)
-                self.pending_bcd = None
-            else:
-                time.sleep(0.001)
+                self.bc_out.write(bcd)
 
 class Sheet:
     class Host(lib_csw.Sheet.Host):

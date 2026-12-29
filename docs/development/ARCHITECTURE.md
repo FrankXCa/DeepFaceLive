@@ -85,6 +85,12 @@ affine transforms and references to images in the 2,048 MB `BackendWeakHeap`.
 The four Qt previews read the source, aligned face, swapped face and merged
 frame from this shared storage.
 
+Each processing worker waits for the next worker to pick up its previous
+result before reading another frame. This keeps the stages running in
+parallel without storing an extra processed frame at every step. The camera
+keeps reading while its output slot is occupied. Its optional low-latency
+limit also accounts for work farther down the pipeline.
+
 Control sheets in [xlib/mp/csw](../../xlib/mp/csw/) synchronize each panel
 with its worker. `BackendDB` stores worker settings in `settings/states.dat`
 under the workspace. The application stores launcher preferences separately

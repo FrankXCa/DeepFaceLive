@@ -1,4 +1,3 @@
-import time
 from pathlib import Path
 
 import numpy as np
@@ -39,8 +38,6 @@ class FaceAnimatorWorker(BackendWorker):
         self.bc_in = bc_in
         self.bc_out = bc_out
         self.animatables_path = animatables_path
-
-        self.pending_bcd = None
 
         self.lia_model : LIA = None
 
@@ -131,7 +128,7 @@ class FaceAnimatorWorker(BackendWorker):
     def on_tick(self):
         state, cs = self.get_state(), self.get_control_sheet()
 
-        if self.pending_bcd is None:
+        if self.can_process_frame():
             self.start_profile_timing()
 
             bcd = self.bc_in.read(timeout=0.005)
@@ -159,14 +156,7 @@ class FaceAnimatorWorker(BackendWorker):
                             break
 
                 self.stop_profile_timing()
-                self.pending_bcd = bcd
-
-        if self.pending_bcd is not None:
-            if self.bc_out.is_full_read(1):
-                self.bc_out.write(self.pending_bcd)
-                self.pending_bcd = None
-            else:
-                time.sleep(0.001)
+                self.bc_out.write(bcd)
 
 class Sheet:
     class Host(lib_csw.Sheet.Host):

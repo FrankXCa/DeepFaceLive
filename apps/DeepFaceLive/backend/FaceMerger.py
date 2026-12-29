@@ -1,5 +1,3 @@
-import time
-
 import cv2
 import numexpr as ne
 import numpy as np
@@ -37,7 +35,6 @@ class FaceMergerWorker(BackendWorker):
         self.reemit_frame_signal = reemit_frame_signal
         self.bc_in = bc_in
         self.bc_out = bc_out
-        self.pending_bcd = None
         self.out_merged_frame = None
 
         lib_os.set_timer_resolution(1)
@@ -312,7 +309,7 @@ class FaceMergerWorker(BackendWorker):
     def on_tick(self):
         state, cs = self.get_state(), self.get_control_sheet()
 
-        if self.pending_bcd is None:
+        if self.can_process_frame():
             self.start_profile_timing()
 
             bcd = self.bc_in.read(timeout=0.005)
@@ -374,14 +371,7 @@ class FaceMergerWorker(BackendWorker):
                         bcd.set_image(merged_image_name, merged_frame)
 
                 self.stop_profile_timing()
-                self.pending_bcd = bcd
-
-        if self.pending_bcd is not None:
-            if self.bc_out.is_full_read(1):
-                self.bc_out.write(self.pending_bcd)
-                self.pending_bcd = None
-            else:
-                time.sleep(0.001)
+                self.bc_out.write(bcd)
 
 
 class Sheet:
