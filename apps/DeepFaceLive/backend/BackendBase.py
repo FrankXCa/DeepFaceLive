@@ -143,6 +143,14 @@ class BackendConnectionData:
 class BackendConnection:
     def __init__(self, multi_producer=False):
         self._rd = lib_mp.MPSPSCMRRingData(table_size=8192, heap_size_mb=8, multi_producer=multi_producer)
+        # A stream consumer can request bytes for the final merged image.
+        self._prefer_uint8 = multiprocessing.RawValue('b', False)
+
+    def set_prefer_uint8(self, enabled: bool):
+        self._prefer_uint8.value = enabled
+
+    def prefers_uint8(self) -> bool:
+        return bool(self._prefer_uint8.value)
 
     def write(self, bcd : BackendConnectionData):
         self._rd.write( pickle.dumps(bcd) )

@@ -10,6 +10,7 @@ class FFMPEGStreamer:
         self._port = 1234
         self._width = 320
         self._height = 240
+        self._fps = 30
 
     def set_addr_port(self, addr : str, port : int):
         if self._addr != addr or self._port != port:
@@ -24,11 +25,13 @@ class FFMPEGStreamer:
         
     def _restart(self):
         self.stop()
-        args = ['-y', '-re',
+        # The source already paces the stream. Raw video otherwise defaults to 25 fps.
+        args = ['-y',
                 '-f', 'rawvideo',
                 '-vcodec','rawvideo',
                 '-pix_fmt', 'bgr24',
                 '-s', f'{self._width}:{self._height}',
+                '-framerate', str(self._fps),
                 '-i', '-',
                 '-f', 'mpegts',
                 '-q:v', '2',
@@ -36,11 +39,11 @@ class FFMPEGStreamer:
         ]
         self._ffmpeg_proc = lib_ffmpeg.run (args, pipe_stdin=True, quiet_stderr=True)#, pipe_stderr=True)
 
-    def push_frame(self, img : np.ndarray):
-        H,W,C = img.shape
-        if self._width != W or self._height != H:
-            self._width = W
-            self._height = H
+    def push_frame(self, img : np.ndarray, fps=None):
+        height, width = img.shape[:2]
+        rate = float(fps) if fps is not None and 0 < fps <= 240 else 30
+        if (self._width, self._height, self._fps) != (width, height, rate):
+            self._width, self._height, self._fps = width, height, rate
             self.stop()
             
         if self._ffmpeg_proc is None:

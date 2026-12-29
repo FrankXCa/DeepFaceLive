@@ -53,6 +53,11 @@ capture method per scene.
    **Input Format** to `mpegts`. If you changed the port, match it here.
 3. Check the OBS preview and repeat the audio test.
 
+DeepFaceLive passes the source frame rate to FFmpeg. With **Camera source**,
+**Auto** uses the rate reported by the driver. If the driver has no rate,
+set **FPS** to match your camera or leave it on **Auto** for a 30 fps fallback.
+The actual output rate depends on how fast the pipeline processes frames.
+
 | DeepFaceLive sender | OBS source | OBS input |
 | --- | --- | --- |
 | ![MPEG-TS output enabled](../images/guides/media_source_stream_output.png) | ![Media Source in OBS](../images/guides/media_source.png) | ![UDP input with MPEG-TS format](../images/guides/media_source_config.png) |

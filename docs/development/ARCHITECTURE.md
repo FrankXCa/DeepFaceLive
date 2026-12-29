@@ -107,9 +107,10 @@ is optional for the PyTorch pipeline.
   mask and color rules on CPU and the avecl OpenCL rules on NVIDIA GPUs.
   The original GPU merger needs a system OpenCL implementation. The PyTorch
   merger runs without it.
-- The merged frame is float32. Optional color compression can produce
-  values above one. See [merger behavior](MERGER_SEMANTICS.md) for the mask
-  thresholds, sampling rules and compression formula.
+- Merging uses float32 through the last face, including values above one
+  from optional [color compression](MERGER_SEMANTICS.md). For a merged
+  UDP stream, the NVIDIA Torch merger converts the final image to byte
+  BGR before copying it to the host. Other backends convert at the output.
 
 See [validation results](../VALIDATION.md) for measured differences between
 the reference backends and the effects of the performance changes.

@@ -359,14 +359,14 @@ class FaceMergerWorker(BackendWorker):
                                         aligned_to_source_uni_mat, frame_width, frame_height, do_color_compression)
                                 device = self.active_device or state.device
                                 if isinstance(device, DeviceSpec):
-                                    merged_frame = self.torch_merger.merge(state, *args)
+                                    merged_frame = self.torch_merger.merge(
+                                        state, *args, output_uint8=self.bc_out.prefers_uint8())
                                 elif device == 'CPU':
                                     merged_frame = self._merge_on_cpu(*args)
                                 else:
                                     merged_frame = self._merge_on_gpu(*args)
 
                     if has_merged_faces:
-                        # keep image in float32 in order not to extra load FaceMerger
                         merged_image_name = f'{frame_image_name}_merged'
                         bcd.set_merged_image_name(merged_image_name)
                         bcd.set_image(merged_image_name, merged_frame)

@@ -135,6 +135,8 @@ class CameraSourceWorker(BackendWorker):
 
                 vcap.set(cv2.CAP_PROP_FRAME_WIDTH, w)
                 vcap.set(cv2.CAP_PROP_FRAME_HEIGHT, h)
+                rate = vcap.get(cv2.CAP_PROP_FPS)
+                self.capture_fps = rate if 0 < rate <= 240 else None
 
             if vcap.isOpened():
                 cs.fps.enable()
@@ -184,6 +186,8 @@ class CameraSourceWorker(BackendWorker):
         state, cs = self.get_state(), self.get_control_sheet()
         cfg = cs.fps.get_config()
         fps = state.fps = np.clip(fps, cfg.min, cfg.max)
+        # The FPS control caps capture. Auto uses the camera's reported rate.
+        self.frame_fps = min(fps, self.capture_fps or fps) if fps else self.capture_fps
         cs.fps.set_number(fps)
         self.save_state()
 
@@ -273,6 +277,7 @@ class CameraSourceWorker(BackendWorker):
                     frame_name = f'Camera_{state.device_idx}_{bcd_uid:06}'
                     bcd.set_frame_image_name(frame_name)
                     bcd.set_frame_num(bcd_uid)
+                    bcd.set_frame_fps(self.frame_fps)
                     bcd.set_frame_timestamp(timestamp)
                     bcd.set_image(frame_name, img)
                     self.stop_profile_timing()

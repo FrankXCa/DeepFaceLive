@@ -134,7 +134,13 @@ class StreamOutputWorker(BackendWorker):
         cs.stream_port.set_number(state.stream_port if state.stream_port is not None else 1234)
 
     def on_stop(self):
+        self.bc_in.set_prefer_uint8(False)
         self._streamer.stop()
+
+    def _update_stream_format(self):
+        state = self.get_state()
+        merged = state.source_type in (SourceType.MERGED_FRAME, SourceType.MERGED_FRAME_OR_SOURCE_FRAME)
+        self.bc_in.set_prefer_uint8(bool(state.is_streaming and merged))
 
     def on_cs_source_type(self, idx, source_type):
         state, cs = self.get_state(), self.get_control_sheet()
@@ -145,6 +151,7 @@ class StreamOutputWorker(BackendWorker):
         else:
             cs.aligned_face_id.disable()
         state.source_type = source_type
+        self._update_stream_format()
 
         self.save_state()
         self.reemit_frame_signal.send()
@@ -211,6 +218,9 @@ class StreamOutputWorker(BackendWorker):
     def on_cs_is_streaming(self, is_streaming):
         state, cs = self.get_state(), self.get_control_sheet()
         state.is_streaming = is_streaming
+        self._update_stream_format()
+        if not is_streaming:
+            self._streamer.stop()
         self.save_state()
 
     def on_cs_stream_addr(self, stream_addr):
@@ -273,6 +283,9 @@ class StreamOutputWorker(BackendWorker):
                         source_frame = ImageProcessor(source_frame).to_ufloat32().get_image('HWC')
 
                     merged_frame = bcd.get_image(bcd.get_merged_image_name())
+                    # The previous stream mode may still have a byte frame in flight.
+                    if merged_frame is not None and merged_frame.dtype == np.uint8:
+                        merged_frame = ImageProcessor(merged_frame).to_ufloat32().get_image('HWC')
 
                     if merged_frame is None and source_type == SourceType.SOURCE_N_MERGED_FRAME_OR_SOURCE_FRAME:
                         merged_frame = source_frame
@@ -318,7 +331,7 @@ class StreamOutputWorker(BackendWorker):
                 if img is not None:
                     if state.is_streaming:
                         img = ImageProcessor(view_image).to_uint8().get_image('HWC')
-                        self._streamer.push_frame(img)
+                        self._streamer.push_frame(img, bcd.get_frame_fps())
 
                     if state.is_showing_window:
                         cv2.imshow(self._wnd_name, img)
