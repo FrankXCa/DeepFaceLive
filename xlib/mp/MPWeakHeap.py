@@ -164,8 +164,9 @@ class MPWeakHeap:
         if data_ref._uuid != uuid:
             return None
 
-        # read the data
-        result = fmv.read(data_size)
+        # Take an owned snapshot before the second UUID check. Copying the
+        # view directly avoids zero-filling a frame-sized buffer first.
+        result = bytearray(fmv.read_memoryview(data_size))
 
         # short lock again to validate that the reference is still valid,
         # thus we read valid data
