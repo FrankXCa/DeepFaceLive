@@ -38,6 +38,23 @@ class DFMMerger:
         self.revision = 0
         self.plan = None
         self.merger = None
+        self._frame = None
+
+    def _read_frame(self, bcd):
+        name = bcd.get_frame_image_name()
+        shape, dtype = bcd.get_image_shape_dtype(name)
+        if dtype != np.uint8:
+            return bcd.get_image(name)
+
+        # The inline merge completes its GPU work before the next frame.
+        # Copy the heap snapshot straight into reusable pinned host storage.
+        if self._frame is None or self._frame.shape != shape:
+            import torch
+            try:
+                self._frame = torch.empty(shape, dtype=torch.uint8, pin_memory=True).numpy()
+            except RuntimeError:
+                self._frame = np.empty(shape, dtype=dtype)
+        return bcd.get_image(name, out=memoryview(self._frame).cast('B'))
 
     def prepare(self, bcd, fsi, device):
         revision = self.settings.get_write_id()
@@ -50,7 +67,7 @@ class DFMMerger:
         _, fmt, state = self.plan
 
         def merge(source, face, celeb):
-            frame = bcd.get_image(bcd.get_frame_image_name())
+            frame = self._read_frame(bcd)
             aligned = bcd.get_image(fsi.face_align_image_name)
             landmarks = bcd.get_image(fsi.face_align_lmrks_mask_name)
             if frame is None or aligned is None:

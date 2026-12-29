@@ -1,6 +1,7 @@
 """Optional NVIDIA image kernels compiled with the PyTorch runtime."""
 import ctypes
 from functools import lru_cache
+import sys
 import warnings
 
 import torch
@@ -139,7 +140,7 @@ extern "C" __global__ void compose_frame(
         const unsigned char *frame, const float *crops, unsigned char *out,
         int width, int height, int w, int h,
         double a, double b, double c, double d, double e, double f,
-        double opacity, double k, int round_bytes) {
+        double opacity, double k, double step, double bias, int round_bytes) {
     int i = blockIdx.x * blockDim.x + threadIdx.x;
     if (i >= width*height) return;
     int x = i % width, y = i / width;
@@ -168,14 +169,21 @@ extern "C" __global__ void compose_frame(
                 bg += value * alpha * (float)(1. - opacity);
             value = bg + face * alpha * (float)opacity;
         }
-        // Torch takes the scalar reciprocal before narrowing to float.
         if (k)
-            value = floorf(value * (float)k) * (float)(1. / k) + (float)(2. / k);
+            value = floorf(value * (float)k) * (float)step + (float)bias;
         float pixel = fminf(255.f, fmaxf(0.f, value * 255.f));
         out[j] = (unsigned char)(round_bytes ? __float2int_rn(pixel) : (int)pixel);
     }
 }
 """
+
+
+@lru_cache(None)
+def _upload_stream(device):
+    try:
+        return torch.cuda.Stream(device=device)
+    except RuntimeError:
+        return None
 
 
 def compose_frame(frame, crops, matrix, opacity, compression, rounded):
@@ -186,15 +194,30 @@ def compose_frame(frame, crops, matrix, opacity, compression, rounded):
         return None
     height, width = frame.shape[:2]
     h, w = crops.shape[1:]
-    background = im.upload(frame, device)
+    # The CPU background is independent of the DFM and mask kernels already
+    # queued on the current stream. Only the composite needs both inputs.
+    transfer = _upload_stream(device)
+    with torch.cuda.stream(transfer):
+        background = im.upload(frame, device)
+    current = torch.cuda.current_stream(device)
+    if transfer is not None:
+        current.wait_stream(transfer)
     output = torch.empty_like(background)
     k = max(4., 127. - compression) if compression else 0.
+    # Match Torch's double-precision scalars before the kernel narrows to float.
+    step, bias = (1. / k, 2. / k) if k else (0., 0.)
     with torch.cuda.device(device):
         kernel(grid=((width*height+255)//256, 1, 1), block=(256, 1, 1),
                args=[background, crops.contiguous(), output, width, height, w, h,
-                     *im.inverse_affine(matrix), float(opacity), k, int(rounded)])
+                     *im.inverse_affine(matrix), float(opacity), k, step, bias, int(rounded)])
     # Request pinned host storage for the full frame. Finish the copy on
     # the producing stream before exposing its pixels to NumPy.
     host = output.to('cpu', non_blocking=True)
-    torch.cuda.current_stream(device).synchronize()
+    if sys.platform == 'win32':
+        # Yield the worker CPU while the GPU finishes the frame.
+        ready = torch.cuda.Event(blocking=True)
+        ready.record(current)
+        ready.synchronize()
+    else:
+        current.synchronize()
     return host.numpy()

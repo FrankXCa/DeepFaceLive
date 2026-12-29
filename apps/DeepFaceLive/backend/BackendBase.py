@@ -79,10 +79,10 @@ class BackendConnectionData:
     def set_file(self, key, data : Union[bytes, bytearray, memoryview]):
         self._weak_heap_refs[key] = self._weak_heap.add_data(data)
 
-    def get_file(self, key) -> Union[bytes, None]:
+    def get_file(self, key, *, out=None) -> Union[bytearray, memoryview, None]:
         ref = self._weak_heap_refs.get(key, None)
         if ref is not None:
-            return self._weak_heap.get_data(ref)
+            return self._weak_heap.get_data(ref, out=out)
         return None
 
     def set_image(self, key, image : np.ndarray):
@@ -108,11 +108,11 @@ class BackendConnectionData:
             return shape, dtype
         return (None, None)
 
-    def get_image(self, key) -> Union[np.ndarray, None]:
+    def get_image(self, key, *, out=None) -> Union[np.ndarray, None]:
         if key is None:
             return None
         image_info = self._weak_heap_image_infos.get(key, None)
-        buffer = self.get_file(key)
+        buffer = self.get_file(key, out=out)
 
         if image_info is not None and buffer is not None:
             shape, dtype = image_info

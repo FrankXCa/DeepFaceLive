@@ -145,11 +145,10 @@ class MPWeakHeap:
                     continue
 
 
-    def get_data(self, data_ref : 'MPWeakHeap.DataRef') -> Union[bytearray, None]:
-        """
-        Get data
+    def get_data(self, data_ref : 'MPWeakHeap.DataRef', *, out: memoryview = None) -> Union[bytearray, memoryview, None]:
+        """Copy to an owned snapshot or the caller's writable byte buffer.
 
-        if data is overwritten already, None will be returned
+        If the data was overwritten, return None and discard the contents of out.
         """
         lock = self._lock
         fmv = FormattedMemoryViewIO(self._shared_mem.get_mv())
@@ -166,7 +165,12 @@ class MPWeakHeap:
 
         # Take an owned snapshot before the second UUID check. Copying the
         # view directly avoids zero-filling a frame-sized buffer first.
-        result = bytearray(fmv.read_memoryview(data_size))
+        data = fmv.read_memoryview(data_size)
+        if out is None:
+            result = bytearray(data)
+        else:
+            out[:] = data
+            result = out
 
         # short lock again to validate that the reference is still valid,
         # thus we read valid data

@@ -133,9 +133,11 @@ is optional for the PyTorch pipeline.
 - [TorchMerger](../../modelhub/torch/merger.py) follows the original OpenCV
   mask and color rules on CPU and the avecl OpenCL rules on NVIDIA GPUs.
   The original GPU merger needs a system OpenCL implementation. The PyTorch
-  merger runs without it. On NVIDIA, the merger queues image uploads on
-  the same CUDA stream and waits for the result when copying it back to
-  the CPU. At full opacity, blending skips the zero-weight background term.
+  merger runs without it. For bilinear byte output on NVIDIA, the merger
+  can upload the background on a separate CUDA stream while the face and
+  mask are processed. The inline DFM worker copies the source frame from
+  the shared heap into a reusable pinned buffer when available. The blend
+  waits for both inputs. At full opacity, it skips the zero-weight background term.
   With NVIDIA graph replay enabled, stable crop settings let the merger
   replay mask and color operations on each new set of pixels. It keeps one
   graph and runs eagerly while crop dimensions or controls are changing.
@@ -144,8 +146,10 @@ is optional for the PyTorch pipeline.
   For bilinear byte output with one mask, a single GPU pass samples the
   transformed crop, blends it and converts to BGR bytes. It applies color
   compression to the entire frame, including pixels outside the mask.
-  The result is copied to pinned host memory. The producing stream finishes
-  the copy before the worker reads the frame or shares it with other processes.
+  The worker computes the compression constants once per frame.
+  The worker waits for the copy to pinned host memory before reading or
+  sharing the result. Windows uses a blocking CUDA event so the CPU can
+  run other work during the wait. Linux synchronizes the producing stream.
   Other interpolations and intermediate floating-point merges use the
   regular tensor operations.
 - Merging uses float32 through the last face, including values above one
