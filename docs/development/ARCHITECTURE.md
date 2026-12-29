@@ -81,7 +81,7 @@ workers. Select one source and one face processing mode at a time.
 | FaceSwapDFM | Process a trained DFM in one or two passes, including optional AMP morph control. |
 | FaceSwapInsight | Extract the source identity with ArcFace, swap a 128 × 128 crop and map it back to the aligned face. |
 | FaceAnimator | Use LIA to animate a portrait from the aligned face’s motion. |
-| FrameAdjuster | Reuse the source image unless median blur or bicubic degradation is enabled. |
+| FrameAdjuster | Forward the original packet unchanged unless median blur or bicubic degradation is enabled. |
 | FaceMerger | Warp faces and masks back onto the frame and blend them in order. |
 | StreamOutput | Display the selected view, save an image sequence or stream through FFmpeg. |
 

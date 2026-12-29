@@ -174,6 +174,14 @@ class BackendConnection:
             return pickle.loads(b)
         return None
 
+    def forward_to(self, destination, timeout=0):
+        """Relay an unchanged packet without rebuilding its face metadata."""
+        packet = self._rd.read(timeout=timeout)
+        if packet is None:
+            return False
+        destination._rd.write(packet)
+        return True
+
     def get_write_id(self) -> int:
         return self._rd.get_write_id()
 

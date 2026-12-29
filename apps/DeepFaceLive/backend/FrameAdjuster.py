@@ -65,20 +65,22 @@ class FrameAdjusterWorker(BackendWorker):
         if self.can_process_frame():
             self.start_profile_timing()
 
+            if not (state.median_blur_per or state.degrade_bicubic_per):
+                if self.bc_in.forward_to(self.bc_out, timeout=0.005):
+                    self.stop_profile_timing()
+                return
+
             bcd = self.bc_in.read(timeout=0.005)
             if bcd is not None:
                 bcd.assign_weak_heap(self.weak_heap)
-
-                # Keep the existing heap reference when neither filter is active.
-                if state.median_blur_per or state.degrade_bicubic_per:
-                    frame_image_name = bcd.get_frame_image_name()
-                    frame_image = bcd.get_image(frame_image_name)
-                    if frame_image is not None:
-                        ip = ImageProcessor(frame_image)
-                        ip.median_blur(5, opacity=state.median_blur_per / 100.0)
-                        ip.reresize(state.degrade_bicubic_per / 100.0, interpolation=ImageProcessor.Interpolation.CUBIC)
-                        bcd.set_image(frame_image_name, ip.get_image('HWC'))
-                        bcd.frame_adjusted = True
+                frame_image_name = bcd.get_frame_image_name()
+                frame_image = bcd.get_image(frame_image_name)
+                if frame_image is not None:
+                    ip = ImageProcessor(frame_image)
+                    ip.median_blur(5, opacity=state.median_blur_per / 100.0)
+                    ip.reresize(state.degrade_bicubic_per / 100.0, interpolation=ImageProcessor.Interpolation.CUBIC)
+                    bcd.set_image(frame_image_name, ip.get_image('HWC'))
+                    bcd.frame_adjusted = True
 
                 self.stop_profile_timing()
                 self.bc_out.write(bcd)
