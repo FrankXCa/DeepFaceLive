@@ -168,7 +168,7 @@ class TorchSession:
         return self._arrays(self._forward(requested, self._inputs(feed)))
 
     @torch.inference_mode()
-    def run_dfm(self, feed, crop_size, dtype, prepare_second):
+    def run_dfm(self, feed, crop_size, dtype, prepare_second, *, on_device=None):
         """Run one or two DFM passes and transfer only the requested image data."""
         args = self._inputs(feed)
         if prepare_second is None:
@@ -187,7 +187,11 @@ class TorchSession:
             face, celeb = self._forward(self._output_names[1:], args)
             values = source, face, celeb
 
-        # Resizing requires the original floats. Convert native-size outputs
-        # to bytes before copying them back from the GPU.
         byte_size = crop_size if dtype == np.uint8 and self.device.type == 'cuda' else None
+        if byte_size is not None and not torch.version.hip:
+            from .cuda_kernels import restore_dfm
+            crops = restore_dfm(values, crop_size, on_device)
+            if crops is not None:
+                return crops
+        # The portable path needs the original floats for OpenCV resizing.
         return self._arrays(values, byte_size)

@@ -104,7 +104,7 @@ class DFMModel:
     def has_morph_value(self) -> bool:
         return self._morph_input is not None
 
-    def convert(self, img, morph_factor=0.75, *, two_pass=False):
+    def convert(self, img, morph_factor=0.75, *, two_pass=False, on_device=None):
         """Return NHWC face, celebrity mask and source mask at the input size and dtype."""
         ip = ImageProcessor(img)
         _, height, width, _ = ip.get_dims()
@@ -125,7 +125,8 @@ class DFMModel:
 
         if hasattr(self._sess, 'run_dfm'):
             source, face, celeb = self._sess.run_dfm(feed, (height, width), dtype,
-                                                     prepare_second if two_pass else None)
+                                                     prepare_second if two_pass else None,
+                                                     on_device=on_device)
         else:
             source, face, celeb = self._sess.run(None, feed)
             if two_pass:

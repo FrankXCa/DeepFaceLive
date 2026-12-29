@@ -8,6 +8,7 @@ from xlib.image.ImageProcessor import ImageProcessor
 from xlib.mp import csw as lib_csw
 from xlib.python import all_is_not_None
 
+from .FaceMerger import DFMMerger
 from .BackendBase import (BackendConnection, BackendDB, BackendHost,
                           BackendSignal, BackendWeakHeap, BackendWorker,
                           BackendWorkerState)
@@ -15,13 +16,13 @@ from .BackendBase import (BackendConnection, BackendDB, BackendHost,
 
 class FaceSwapDFM(BackendHost):
     def __init__(self, weak_heap : BackendWeakHeap, reemit_frame_signal : BackendSignal, bc_in : BackendConnection, bc_out : BackendConnection, dfm_models_path : Path, backend_db : BackendDB = None,
-                  id : int = 0):
+                  id : int = 0, *, merge_settings=None):
         self._id = id
         super().__init__(backend_db=backend_db,
                          sheet_cls=Sheet,
                          worker_cls=FaceSwapDFMWorker,
                          worker_state_cls=WorkerState,
-                         worker_start_args=[weak_heap, reemit_frame_signal, bc_in, bc_out, dfm_models_path])
+                         worker_start_args=[weak_heap, reemit_frame_signal, bc_in, bc_out, dfm_models_path, merge_settings])
 
     def get_control_sheet(self) -> 'Sheet.Host': return super().get_control_sheet()
 
@@ -29,15 +30,18 @@ class FaceSwapDFM(BackendHost):
         return super()._get_name()# + f'{self._id}'
 
 class FaceSwapDFMWorker(BackendWorker):
+    inline_merger = None
+
     def get_state(self) -> 'WorkerState': return super().get_state()
     def get_control_sheet(self) -> 'Sheet.Worker': return super().get_control_sheet()
 
-    def on_start(self, weak_heap : BackendWeakHeap, reemit_frame_signal : BackendSignal, bc_in : BackendConnection, bc_out : BackendConnection, dfm_models_path : Path):
+    def on_start(self, weak_heap : BackendWeakHeap, reemit_frame_signal : BackendSignal, bc_in : BackendConnection, bc_out : BackendConnection, dfm_models_path : Path, merge_settings=None):
         self.weak_heap = weak_heap
         self.reemit_frame_signal = reemit_frame_signal
         self.bc_in = bc_in
         self.bc_out = bc_out
         self.dfm_models_path = dfm_models_path
+        self.inline_merger = DFMMerger(merge_settings) if merge_settings is not None else None
 
         self.dfm_model_initializer = None
         self.dfm_model = None
@@ -315,11 +319,16 @@ class FaceSwapDFMWorker(BackendWorker):
                                 fai_ip.gamma(pre_gamma_red, pre_gamma_green, pre_gamma_blue)
                             face_align_image = fai_ip.get_image('HWC')
 
+                            post_gamma = (post_gamma_red, post_gamma_blue, post_gamma_green) != (1., 1., 1.)
+                            on_device = None
+                            if self.inline_merger is not None and not post_gamma and len(bcd.get_face_swap_info_list()) == 1:
+                                on_device = self.inline_merger.prepare(bcd, fsi, self.active_device)
                             celeb_face, celeb_face_mask_img, face_align_mask_img = dfm_model.convert(
-                                face_align_image, morph_factor=model_state.morph_factor, two_pass=model_state.two_pass)
+                                face_align_image, morph_factor=model_state.morph_factor, two_pass=model_state.two_pass,
+                                on_device=on_device)
                             celeb_face, celeb_face_mask_img, face_align_mask_img = celeb_face[0], celeb_face_mask_img[0], face_align_mask_img[0]
 
-                            if post_gamma_red != 1.0 or post_gamma_blue != 1.0 or post_gamma_green != 1.0:
+                            if post_gamma:
                                 celeb_face = ImageProcessor(celeb_face).gamma(post_gamma_red, post_gamma_blue, post_gamma_green).get_image('HWC')
 
                             fsi.face_align_mask_name = f'{fsi.face_align_image_name}_mask'

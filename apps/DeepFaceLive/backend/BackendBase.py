@@ -63,6 +63,8 @@ class BackendConnectionData:
         self._frame_timestamp = None
         self._camera_tick = None
         self._merged_image_name = None
+        self.merge_revision = None
+        self.frame_adjusted = False
 
         self._face_swap_info_list = []
 

@@ -113,6 +113,14 @@ is optional for the PyTorch pipeline.
 - [DFM inference](../MODEL_COMPATIBILITY.md#dfm-inputs-and-outputs) preserves
   the first source mask across both passes. The second pass uses the
   converted first face without repeating sharpening or gamma correction.
+  For single NVIDIA crops, [CUDA image operations](../../modelhub/torch/cuda_kernels.py)
+  resize and quantize the face and both masks together before one host copy.
+  When the DFM and merger use the same NVIDIA device, a single face can be
+  merged directly from these tensors for bilinear byte output. FaceMerger
+  publishes settings and checks the revision on arrival. A changed source
+  or setting triggers a fresh merge. Previews still use the shared heap.
+  Post-gamma correction and multiple faces use the separate merger.
+  Without runtime kernel compilation the regular Torch path stays available.
 - [TorchMerger](../../modelhub/torch/merger.py) follows the original OpenCV
   mask and color rules on CPU and the avecl OpenCL rules on NVIDIA GPUs.
   The original GPU merger needs a system OpenCL implementation. The PyTorch

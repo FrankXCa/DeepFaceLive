@@ -78,6 +78,7 @@ class FrameAdjusterWorker(BackendWorker):
                         ip.median_blur(5, opacity=state.median_blur_per / 100.0)
                         ip.reresize(state.degrade_bicubic_per / 100.0, interpolation=ImageProcessor.Interpolation.CUBIC)
                         bcd.set_image(frame_image_name, ip.get_image('HWC'))
+                        bcd.frame_adjusted = True
 
                 self.stop_profile_timing()
                 self.bc_out.write(bcd)

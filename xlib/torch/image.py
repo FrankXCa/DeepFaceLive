@@ -8,7 +8,10 @@ from torch.nn import functional as F
 def from_image(image, device):
     # Queue NVIDIA uploads on the merge stream. The final CPU read in
     # to_image waits for all of them. Keep ROCm transfers synchronous.
-    value = torch.from_numpy(np.ascontiguousarray(image)).to(device, non_blocking=not torch.version.hip)
+    if torch.is_tensor(image):
+        value = image
+    else:
+        value = torch.from_numpy(np.ascontiguousarray(image)).to(device, non_blocking=not torch.version.hip)
     if value.ndim == 2:
         value = value.unsqueeze(-1)
     value = value.permute(2, 0, 1)

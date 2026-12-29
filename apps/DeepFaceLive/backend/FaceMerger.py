@@ -1,7 +1,7 @@
 import cv2
 import numexpr as ne
 import numpy as np
-from modelhub.runtime import DeviceSpec, torch_devices
+from modelhub.runtime import DeviceSpec, device_family, torch_devices
 from xlib import appargs
 from xlib import avecl as lib_cl
 from xlib import os as lib_os
@@ -15,27 +15,84 @@ from .BackendBase import (BackendConnection, BackendDB, BackendHost,
                           BackendWorkerState, MergedFrameFormat)
 
 
+def _merge_args(state, fsi, frame, aligned, source, landmarks, face, celeb, last):
+    h, w = aligned.shape[:2]
+    height, width = frame.shape[:2]
+    mat = fsi.image_to_align_uni_mat.invert()
+    mat = mat.source_translated(-state.face_x_offset, -state.face_y_offset)
+    mat = mat.source_scaled_around_center(state.face_scale, state.face_scale)
+    return (frame, fsi.face_resolution, aligned, source, landmarks, face, celeb,
+            mat.to_exact_mat(w, h, width, height), width, height, last)
+
+
+def _torch_merge(merger, state, fmt, args):
+    return merger.merge(state, *args, output_uint8=fmt != MergedFrameFormat.FLOAT32,
+                        round_uint8=fmt == MergedFrameFormat.UINT8_ROUNDED)
+
+
+class DFMMerger:
+    """Use the last settings published by FaceMerger in the DFM process."""
+
+    def __init__(self, settings):
+        self.settings = settings
+        self.revision = 0
+        self.plan = None
+        self.merger = None
+
+    def prepare(self, bcd, fsi, device):
+        revision = self.settings.get_write_id()
+        if revision != self.revision:
+            self.plan = self.settings.get_by_id(revision)
+            self.revision = revision
+        if self.plan is None or self.plan[0] != device or fsi.image_to_align_uni_mat is None:
+            return None
+
+        _, fmt, state = self.plan
+
+        def merge(source, face, celeb):
+            frame = bcd.get_image(bcd.get_frame_image_name())
+            aligned = bcd.get_image(fsi.face_align_image_name)
+            landmarks = bcd.get_image(fsi.face_align_lmrks_mask_name)
+            if frame is None or aligned is None:
+                return
+            if self.merger is None:
+                from modelhub.torch.merger import TorchMerger
+                self.merger = TorchMerger(device)
+            args = _merge_args(state, fsi, frame, aligned, source, landmarks, face, celeb, True)
+            result = _torch_merge(self.merger, state, fmt, args)
+            bcd.set_image(f'{bcd.get_frame_image_name()}_merged', result)
+            bcd.merge_revision = revision
+
+        return merge
+
+
 class FaceMerger(BackendHost):
 
-    def __init__(self, weak_heap : BackendWeakHeap, reemit_frame_signal : BackendSignal, bc_in : BackendConnection, bc_out  : BackendConnection, backend_db : BackendDB = None):
+    def __init__(self, weak_heap : BackendWeakHeap, reemit_frame_signal : BackendSignal, bc_in : BackendConnection, bc_out  : BackendConnection, backend_db : BackendDB = None, *, merge_settings=None):
         super().__init__(backend_db=backend_db,
                          sheet_cls=Sheet,
                          worker_cls=FaceMergerWorker,
                          worker_state_cls=WorkerState,
-                         worker_start_args=[weak_heap, reemit_frame_signal, bc_in, bc_out] )
+                         worker_start_args=[weak_heap, reemit_frame_signal, bc_in, bc_out, merge_settings] )
 
     def get_control_sheet(self) -> 'Sheet.Host': return super().get_control_sheet()
 
 class FaceMergerWorker(BackendWorker):
+    merge_settings = None
+
     def get_state(self) -> 'WorkerState': return super().get_state()
     def get_control_sheet(self) -> 'Sheet.Worker': return super().get_control_sheet()
 
-    def on_start(self, weak_heap : BackendWeakHeap, reemit_frame_signal : BackendSignal, bc_in : BackendConnection, bc_out : BackendConnection):
+    def on_start(self, weak_heap : BackendWeakHeap, reemit_frame_signal : BackendSignal, bc_in : BackendConnection, bc_out : BackendConnection, merge_settings=None):
         self.weak_heap = weak_heap
         self.reemit_frame_signal = reemit_frame_signal
         self.bc_in = bc_in
         self.bc_out = bc_out
         self.out_merged_frame = None
+        self.merge_settings = merge_settings
+        self._last_settings = None
+        if merge_settings is not None:
+            merge_settings.write(None)
 
         lib_os.set_timer_resolution(1)
 
@@ -306,6 +363,24 @@ class FaceMergerWorker(BackendWorker):
 
         return frame_final_t.transpose( (1,2,0) ).np()
 
+    def _accept_dfm_merge(self, bcd, state):
+        # Worker settings can change while the frame is in flight. Only use
+        # a result for the current revision and an unmodified source frame.
+        device = self.active_device or state.device
+        fmt = self.bc_out.get_merged_format()
+        eligible = (not bcd.frame_adjusted and fmt != MergedFrameFormat.FLOAT32
+                    and isinstance(device, DeviceSpec) and device_family(device) == 'NVIDIA'
+                    and self.torch_merger.device.type == 'cuda' and state.interpolation == 'bilinear')
+        key = (device, fmt, vars(state).copy()) if eligible else None
+        if key != self._last_settings:
+            self.merge_settings.write((device, fmt, state) if eligible else None)
+            self._last_settings = key
+        return eligible and bcd.merge_revision == self.merge_settings.get_write_id()
+
+    def on_stop(self):
+        if self.merge_settings is not None:
+            self.merge_settings.write(None)
+
     def on_tick(self):
         state, cs = self.get_state(), self.get_control_sheet()
 
@@ -317,6 +392,12 @@ class FaceMergerWorker(BackendWorker):
                 bcd.assign_weak_heap(self.weak_heap)
 
                 frame_image_name = bcd.get_frame_image_name()
+                if self.merge_settings is not None and self._accept_dfm_merge(bcd, state):
+                    bcd.set_merged_image_name(f'{frame_image_name}_merged')
+                    self.stop_profile_timing()
+                    self.bc_out.write(bcd)
+                    return
+
                 merged_frame = bcd.get_image(frame_image_name)
 
                 if merged_frame is not None:
@@ -343,23 +424,13 @@ class FaceMergerWorker(BackendWorker):
 
                             if all_is_not_None(face_resolution, face_align_img, face_align_mask_img, face_swap_img, face_swap_mask_img, image_to_align_uni_mat):
                                 has_merged_faces = True
-                                face_height, face_width = face_align_img.shape[:2]
-                                frame_height, frame_width = merged_frame.shape[:2]
-                                aligned_to_source_uni_mat = image_to_align_uni_mat.invert()
-                                aligned_to_source_uni_mat = aligned_to_source_uni_mat.source_translated(-state.face_x_offset, -state.face_y_offset)
-                                aligned_to_source_uni_mat = aligned_to_source_uni_mat.source_scaled_around_center(state.face_scale,state.face_scale)
-                                aligned_to_source_uni_mat = aligned_to_source_uni_mat.to_exact_mat (face_width, face_height, frame_width, frame_height)
-
-                                do_color_compression = fsi_id == fsi_list_len-1
-                                args = (merged_frame, face_resolution, face_align_img, face_align_mask_img,
-                                        face_align_lmrks_mask_img, face_swap_img, face_swap_mask_img,
-                                        aligned_to_source_uni_mat, frame_width, frame_height, do_color_compression)
+                                args = _merge_args(state, fsi, merged_frame, face_align_img, face_align_mask_img,
+                                                   face_align_lmrks_mask_img, face_swap_img, face_swap_mask_img,
+                                                   fsi_id == fsi_list_len-1)
                                 device = self.active_device or state.device
                                 if isinstance(device, DeviceSpec):
                                     fmt = self.bc_out.get_merged_format()
-                                    merged_frame = self.torch_merger.merge(
-                                        state, *args, output_uint8=fmt != MergedFrameFormat.FLOAT32,
-                                        round_uint8=fmt == MergedFrameFormat.UINT8_ROUNDED)
+                                    merged_frame = _torch_merge(self.torch_merger, state, fmt, args)
                                 elif device == 'CPU':
                                     merged_frame = self._merge_on_cpu(*args)
                                 else:
