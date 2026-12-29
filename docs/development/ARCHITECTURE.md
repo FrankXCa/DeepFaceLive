@@ -119,6 +119,9 @@ is optional for the PyTorch pipeline.
 - [DFM inference](../MODEL_COMPATIBILITY.md#dfm-inputs-and-outputs) preserves
   the first source mask across both passes. The second pass uses the
   converted first face without repeating sharpening or gamma correction.
+  A single contiguous three-channel byte crop keeps its OpenCV resize on
+  the CPU. NVIDIA Torch uploads those bytes and normalizes them to the same
+  contiguous float32 network input on the GPU.
   For single NVIDIA crops, [CUDA image operations](../../modelhub/torch/cuda_kernels.py)
   resize and quantize the face and both masks together before one host copy.
   When the DFM and merger use the same NVIDIA device, a single face can be

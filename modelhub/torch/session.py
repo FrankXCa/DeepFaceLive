@@ -107,8 +107,9 @@ class TorchSession:
         # The launcher opts in to replay for the default fixed-size detector and marker.
         # Preserve the DFM-only command line option and eager execution for other sizes.
         self._replay_shape = _REPLAY_SHAPES.get(path.name) if appargs.get_arg_str('DFL_DEVICE') == 'NVIDIA' else None
-        use_graphs = (self.device.type == 'cuda' and not torch.version.hip
-                      and appargs.get_arg_bool('DFM_CUDA_GRAPH')
+        nvidia = self.device.type == 'cuda' and not torch.version.hip
+        self.dfm_byte_input = self._is_dfm and nvidia
+        use_graphs = (nvidia and appargs.get_arg_bool('DFM_CUDA_GRAPH')
                       and (self._is_dfm or self._replay_shape is not None))
         self._cuda_graphs = {} if use_graphs else None
 
@@ -191,7 +192,15 @@ class TorchSession:
     @torch.inference_mode()
     def run_dfm(self, feed, crop_size, dtype, prepare_second, *, on_device=None):
         """Run one or two DFM passes and transfer only the requested image data."""
-        args = self._inputs(feed)
+        if self.dfm_byte_input and feed[self.inputs[0].name].dtype == np.uint8:
+            args = [torch.from_numpy(np.ascontiguousarray(feed[item.name])).to(self.device, non_blocking=True)
+                    for item in self.inputs]
+            # The original float32 conversion gives the singleton batch a
+            # contiguous stride. Preserve it for cuDNN and graph replay.
+            face = args[0].float(memory_format=torch.contiguous_format)
+            args[0] = face.div_(face.new_full((), 255.))
+        else:
+            args = self._inputs(feed)
         if prepare_second is None:
             values = self._forward(self._output_names, args)
         else:

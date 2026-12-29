@@ -107,7 +107,7 @@ class DFMModel:
     def convert(self, img, morph_factor=0.75, *, two_pass=False, on_device=None):
         """Return NHWC face, celebrity mask and source mask at the input size and dtype."""
         ip = ImageProcessor(img)
-        _, height, width, _ = ip.get_dims()
+        batch, height, width, channels = ip.get_dims()
         dtype = ip.get_dtype()
 
         def prepare(image):
@@ -116,7 +116,14 @@ class DFMModel:
         def restore(array, channels):
             return ImageProcessor(array).resize((width, height)).ch(channels).to_dtype(dtype).get_image('NHWC')
 
-        feed = {self._face_input: prepare(ip)}
+        # Keep OpenCV's byte resize. A CUDA session can normalize the first
+        # three-channel crop after upload, before running the same FP32 network.
+        if (dtype == np.uint8 and batch == 1 and channels == 3 and img.flags.c_contiguous
+                and getattr(self._sess, 'dfm_byte_input', False)):
+            face_input = ip.resize(self.get_input_res()).get_image('NHWC')
+        else:
+            face_input = prepare(ip)
+        feed = {self._face_input: face_input}
         if self.has_morph_value():
             feed[self._morph_input] = np.float32([morph_factor])
 
