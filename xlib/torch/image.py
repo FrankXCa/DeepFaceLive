@@ -13,9 +13,12 @@ def from_image(image, device):
     return value.float() / 255 if value.dtype == torch.uint8 else value.float()
 
 
-def to_image(value, *, uint8=False):
+def to_image(value, *, uint8=False, round_uint8=False):
     if uint8:
-        value = (value * 255).clamp(0, 255).to(torch.uint8)
+        value = (value * 255).clamp_(0, 255)
+        if round_uint8:
+            value.round_()
+        value = value.to(torch.uint8)
     return value.permute(1, 2, 0).contiguous().cpu().numpy()
 
 

@@ -21,7 +21,8 @@ class TorchMerger:
 
     @torch.inference_mode()
     def merge(self, state, frame, resolution, aligned, source_mask, landmarks_mask,
-              swapped, celeb_mask, matrix, width, height, do_color_compression, *, output_uint8=False):
+              swapped, celeb_mask, matrix, width, height, do_color_compression, *,
+              output_uint8=False, round_uint8=False):
         device, cpu = self.device, self.opencv
         _, mask = masks(state, resolution, source_mask, celeb_mask, landmarks_mask, device, cpu)
         face = im.from_image(swapped, device)
@@ -43,4 +44,4 @@ class TorchMerger:
                             float(state.color_compression) if do_color_compression else 0.)
         # Only the last face can be quantized. Preserve floats for subsequent merges.
         as_bytes = output_uint8 and do_color_compression and device.type == 'cuda' and not torch.version.hip
-        return im.to_image(result, uint8=as_bytes)
+        return im.to_image(result, uint8=as_bytes, round_uint8=round_uint8)

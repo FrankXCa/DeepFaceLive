@@ -110,8 +110,12 @@ is optional for the PyTorch pipeline.
   merger runs without it.
 - Merging uses float32 through the last face, including values above one
   from optional [color compression](MERGER_SEMANTICS.md). For a merged
-  UDP stream, the NVIDIA Torch merger converts the final image to byte
-  BGR before copying it to the host. Other backends convert at the output.
+  output window or UDP stream, the NVIDIA Torch merger converts the final
+  image to byte BGR before copying it to the host. Window-only output rounds
+  to match OpenCV. UDP output truncates for both destinations. Side-by-side
+  views and window previews during sequence export keep floating-point data
+  unless the same merged frame is also streamed. Other backends convert at
+  the output.
 
 See [validation results](../VALIDATION.md) for measured differences between
 the reference backends and the effects of the performance changes.

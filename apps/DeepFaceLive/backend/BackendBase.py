@@ -1,5 +1,6 @@
 import multiprocessing
 import pickle
+from enum import IntEnum
 from typing import List, Union, Tuple
 
 import numpy as np
@@ -144,17 +145,22 @@ class BackendConnectionData:
 
 
 
+class MergedFrameFormat(IntEnum):
+    FLOAT32 = 0
+    UINT8 = 1
+    UINT8_ROUNDED = 2
+
+
 class BackendConnection:
     def __init__(self, multi_producer=False):
         self._rd = lib_mp.MPSPSCMRRingData(table_size=8192, heap_size_mb=8, multi_producer=multi_producer)
-        # A stream consumer can request bytes for the final merged image.
-        self._prefer_uint8 = multiprocessing.RawValue('b', False)
+        self._merged_format = multiprocessing.RawValue('b', MergedFrameFormat.FLOAT32)
 
-    def set_prefer_uint8(self, enabled: bool):
-        self._prefer_uint8.value = enabled
+    def set_merged_format(self, fmt: MergedFrameFormat):
+        self._merged_format.value = fmt
 
-    def prefers_uint8(self) -> bool:
-        return bool(self._prefer_uint8.value)
+    def get_merged_format(self) -> MergedFrameFormat:
+        return MergedFrameFormat(self._merged_format.value)
 
     def write(self, bcd : BackendConnectionData):
         self._rd.write( pickle.dumps(bcd) )

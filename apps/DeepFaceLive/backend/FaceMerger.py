@@ -14,7 +14,7 @@ from xlib.python import all_is_not_None
 
 from .BackendBase import (BackendConnection, BackendDB, BackendHost,
                           BackendSignal, BackendWeakHeap, BackendWorker,
-                          BackendWorkerState)
+                          BackendWorkerState, MergedFrameFormat)
 
 
 class FaceMerger(BackendHost):
@@ -359,8 +359,10 @@ class FaceMergerWorker(BackendWorker):
                                         aligned_to_source_uni_mat, frame_width, frame_height, do_color_compression)
                                 device = self.active_device or state.device
                                 if isinstance(device, DeviceSpec):
+                                    fmt = self.bc_out.get_merged_format()
                                     merged_frame = self.torch_merger.merge(
-                                        state, *args, output_uint8=self.bc_out.prefers_uint8())
+                                        state, *args, output_uint8=fmt != MergedFrameFormat.FLOAT32,
+                                        round_uint8=fmt == MergedFrameFormat.UINT8_ROUNDED)
                                 elif device == 'CPU':
                                     merged_frame = self._merge_on_cpu(*args)
                                 else:

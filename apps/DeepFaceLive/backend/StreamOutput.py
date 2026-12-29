@@ -14,7 +14,7 @@ from xlib.streamer import FFMPEGStreamer
 
 from .BackendBase import (BackendConnection, BackendDB, BackendHost,
                           BackendSignal, BackendWeakHeap, BackendWorker,
-                          BackendWorkerState)
+                          BackendWorkerState, MergedFrameFormat)
 
 
 class StreamOutput(BackendHost):
@@ -139,14 +139,19 @@ class StreamOutputWorker(BackendWorker):
     def on_stop(self):
         if self.camera_progress is not None:
             self.camera_progress.value = -1.0
-        self.bc_in.set_prefer_uint8(False)
+        self.bc_in.set_merged_format(MergedFrameFormat.FLOAT32)
         self._streamer.stop()
 
     def _update_stream_format(self):
         state = self.get_state()
-        self.buffered_frames.clear()
-        merged = state.source_type in (SourceType.MERGED_FRAME, SourceType.MERGED_FRAME_OR_SOURCE_FRAME)
-        self.bc_in.set_prefer_uint8(bool(state.is_streaming and merged))
+        fmt = MergedFrameFormat.FLOAT32
+        if state.source_type in (SourceType.MERGED_FRAME, SourceType.MERGED_FRAME_OR_SOURCE_FRAME):
+            # OpenCV rounds the window image. Streaming and sequence export truncate.
+            if state.is_streaming:
+                fmt = MergedFrameFormat.UINT8
+            elif state.is_showing_window and state.sequence_path is None:
+                fmt = MergedFrameFormat.UINT8_ROUNDED
+        self.bc_in.set_merged_format(fmt)
 
     def on_cs_source_type(self, idx, source_type):
         state, cs = self.get_state(), self.get_control_sheet()
@@ -157,6 +162,7 @@ class StreamOutputWorker(BackendWorker):
         else:
             cs.aligned_face_id.disable()
         state.source_type = source_type
+        self.buffered_frames.clear()
         self._update_stream_format()
 
         self.save_state()
@@ -179,6 +185,7 @@ class StreamOutputWorker(BackendWorker):
         state.is_showing_window = not state.is_showing_window
         if not state.is_streaming:
             self.buffered_frames.clear()
+            self._update_stream_format()
         if state.is_showing_window:
             cv2.namedWindow(self._wnd_name)
         else:
@@ -217,6 +224,7 @@ class StreamOutputWorker(BackendWorker):
         if sequence_path is None or sequence_path.exists():
             state.sequence_path = sequence_path
             self._update_camera_progress()
+            self._update_stream_format()
             cs.save_sequence_path.set_paths(sequence_path, block_event=True)
         else:
             cs.save_sequence_path_error.set_error(f'{sequence_path} does not exist.')
@@ -232,6 +240,7 @@ class StreamOutputWorker(BackendWorker):
     def on_cs_is_streaming(self, is_streaming):
         state, cs = self.get_state(), self.get_control_sheet()
         state.is_streaming = is_streaming
+        self.buffered_frames.clear()
         self._update_stream_format()
         if not is_streaming:
             self._streamer.stop()
