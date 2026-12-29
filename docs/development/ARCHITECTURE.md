@@ -30,7 +30,8 @@ reads the workspace settings. [configure_launch](../../modelhub/runtime.py)
 resolves the engine and device family before workers start.
 
 - PyTorch enumerates CPU and available CUDA or ROCm devices. The launcher
-  enables CUDA graph replay for NVIDIA DFM inference. ROCm uses PyTorch’s
+  enables NVIDIA CUDA graph replay for DFM, single-face FaceMesh and
+  YOLOv5Face at 480 × 480. Other detector sizes run normally. ROCm uses PyTorch’s
   CUDA device API, but its hardware support remains [unverified](../VALIDATION.md).
 - **Disable Torch** selects ONNX Runtime for neural inference. Its available
   providers depend on the installed build and runtime libraries. A listed
@@ -72,7 +73,7 @@ workers. Select one source and one face processing mode at a time.
 | FaceSwapDFM | Process a trained DFM in one or two passes, including optional AMP morph control. |
 | FaceSwapInsight | Extract the source identity with ArcFace, swap a 128 × 128 crop and map it back to the aligned face. |
 | FaceAnimator | Use LIA to animate a portrait from the aligned face’s motion. |
-| FrameAdjuster | Apply optional median blur and bicubic degradation. |
+| FrameAdjuster | Reuse the source image unless median blur or bicubic degradation is enabled. |
 | FaceMerger | Warp faces and masks back onto the frame and blend them in order. |
 | StreamOutput | Display the selected view, save an image sequence or stream through FFmpeg. |
 

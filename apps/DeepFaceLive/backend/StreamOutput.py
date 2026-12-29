@@ -100,7 +100,7 @@ class StreamOutputWorker(BackendWorker):
 
         cs.target_delay.enable()
         cs.target_delay.set_config(lib_csw.Number.Config(min=0, max=5000, step=100, decimals=0, allow_instant_update=True))
-        cs.target_delay.set_number(state.target_delay if state.target_delay is not None else 500)
+        cs.target_delay.set_number(state.target_delay if state.target_delay is not None else 0)
 
         cs.avg_fps.enable()
         cs.avg_fps.set_config(lib_csw.Number.Config(min=0, max=240, decimals=1, read_only=True))
@@ -139,6 +139,7 @@ class StreamOutputWorker(BackendWorker):
 
     def _update_stream_format(self):
         state = self.get_state()
+        self.buffered_frames.clear()
         merged = state.source_type in (SourceType.MERGED_FRAME, SourceType.MERGED_FRAME_OR_SOURCE_FRAME)
         self.bc_in.set_prefer_uint8(bool(state.is_streaming and merged))
 
@@ -171,6 +172,8 @@ class StreamOutputWorker(BackendWorker):
         state, cs = self.get_state(), self.get_control_sheet()
 
         state.is_showing_window = not state.is_showing_window
+        if not state.is_streaming:
+            self.buffered_frames.clear()
         if state.is_showing_window:
             cv2.namedWindow(self._wnd_name)
         else:
@@ -183,6 +186,7 @@ class StreamOutputWorker(BackendWorker):
         state, cs = self.get_state(), self.get_control_sheet()
         cfg = cs.aligned_face_id.get_config()
         aligned_face_id = state.aligned_face_id = np.clip(aligned_face_id, cfg.min, cfg.max)
+        self.buffered_frames.clear()
         cs.aligned_face_id.set_number(aligned_face_id)
         self.save_state()
         self.reemit_frame_signal.send()
@@ -253,8 +257,6 @@ class StreamOutputWorker(BackendWorker):
                 (state.is_showing_window or \
                  state.sequence_path is not None or \
                  state.is_streaming):
-                buffered_frames = self.buffered_frames
-
                 view_image = None
 
                 if source_type == SourceType.SOURCE_FRAME:
@@ -312,7 +314,10 @@ class StreamOutputWorker(BackendWorker):
 
 
                 if view_image is not None:
-                    buffered_frames.add_buffer( bcd.get_frame_timestamp(), view_image )
+                    if state.is_streaming and view_image.dtype != np.uint8:
+                        view_image = ImageProcessor(view_image).to_uint8().get_image('HWC')
+                    if state.is_streaming or state.is_showing_window:
+                        self.buffered_frames.add_buffer(bcd.get_frame_timestamp(), (view_image, bcd.get_frame_fps()))
 
                     if state.sequence_path is not None:
                         img = ImageProcessor(view_image, copy=True).to_uint8().get_image('HWC')
@@ -325,16 +330,15 @@ class StreamOutputWorker(BackendWorker):
                             filename = f'{n:06}'
                             lib_cv.imwrite(state.sequence_path / (filename+file_ext), img, cv_args)
 
-                pr = buffered_frames.process()
-
-                img = pr.new_data
-                if img is not None:
-                    if state.is_streaming:
-                        img = ImageProcessor(view_image).to_uint8().get_image('HWC')
-                        self._streamer.push_frame(img, bcd.get_frame_fps())
-
-                    if state.is_showing_window:
-                        cv2.imshow(self._wnd_name, img)
+        # A delayed frame can become due even if the next input has no detected face.
+        if state.is_streaming or state.is_showing_window:
+            ready = self.buffered_frames.process().new_data
+            if ready is not None:
+                img, fps = ready
+                if state.is_streaming:
+                    self._streamer.push_frame(img, fps)
+                if state.is_showing_window:
+                    cv2.imshow(self._wnd_name, img)
 
         if state.is_showing_window:
             cv2.waitKey(1)

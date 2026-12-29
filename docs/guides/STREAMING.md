@@ -23,6 +23,15 @@ For a live stream or recording, check the audio timing below.
 
 ## Sync the microphone
 
+**Target delay** applies to both the output window and UDP. New profiles
+start at **0 ms** for immediate output. Existing profiles keep their saved
+value. If you used UDP with a 500 ms setting, check it again. Earlier
+versions could send the latest frame before its delay had elapsed.
+
+For smoother playback, try **100 ms**. The delay includes processing time.
+If several frames are already due, the output shows the most recent one.
+**Save sequence** writes frames before this delay.
+
 Use your existing OBS microphone or add an
 [Audio Input Capture](https://obsproject.com/kb/audio-sources) source.
 Capture the microphone only once to avoid an echo.

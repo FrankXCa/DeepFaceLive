@@ -14,6 +14,7 @@ from .graph import build_module, capture_cuda_graph, select_outputs
 
 
 NATIVE_DETECTORS = ('CenterFace.onnx', 'S3FD.onnx')
+_REPLAY_SHAPES = {'YoloV5Face.onnx': (1, 3, 480, 480), 'FaceMesh.onnx': (1, 192, 192, 3)}
 
 
 @dataclass
@@ -102,8 +103,13 @@ class TorchSession:
         self._output_names = tuple(names)
         self._subgraphs = {}
         self._is_dfm = 'in_face' in self.inputs[0].name
-        use_graphs = (self._is_dfm and self.device.type == 'cuda' and not torch.version.hip
-                      and appargs.get_arg_bool('DFM_CUDA_GRAPH'))
+        self._single_crop = self._is_dfm or path.name == 'FaceMesh.onnx'
+        # The launcher opts in to replay for the default fixed-size detector and marker.
+        # Preserve the DFM-only command line option and eager execution for other sizes.
+        self._replay_shape = _REPLAY_SHAPES.get(path.name) if appargs.get_arg_str('DFL_DEVICE') == 'NVIDIA' else None
+        use_graphs = (self.device.type == 'cuda' and not torch.version.hip
+                      and appargs.get_arg_bool('DFM_CUDA_GRAPH')
+                      and (self._is_dfm or self._replay_shape is not None))
         self._cuda_graphs = {} if use_graphs else None
 
     def get_inputs(self):
@@ -127,11 +133,11 @@ class TorchSession:
                 self._subgraphs[requested] = select_outputs(net, indices)
             net = self._subgraphs[requested]
 
-        if self._is_dfm and len(args[0]) > 1:
-            # Graph replay reuses its output buffers. Keep batch results independent.
+        if self._single_crop and len(args[0]) > 1:
+            # These models reshape a single crop. Replay would also reuse output buffers.
             parts = [net(row, *args[1:]) for row in args[0].split(1)]
             return [torch.cat(group) for group in zip(*parts)]
-        if self._cuda_graphs is not None:
+        if self._cuda_graphs is not None and (self._is_dfm or args[0].shape == self._replay_shape):
             # A singleton batch may have a zero stride. It can change cuDNN's
             # convolution algorithm even when the pixel values are identical.
             key = (requested, args[0].stride())
@@ -141,7 +147,7 @@ class TorchSession:
                         self._cuda_graphs[key] = capture_cuda_graph(net, args)
                 except RuntimeError as error:
                     self._cuda_graphs = None
-                    warnings.warn(f'DFM CUDA graph unavailable, using eager Torch: {error}', RuntimeWarning)
+                    warnings.warn(f'CUDA graph unavailable, using eager Torch: {error}', RuntimeWarning)
                     return net(*args)
             net = self._cuda_graphs[key]
         return net(*args)

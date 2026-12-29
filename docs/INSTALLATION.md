@@ -132,8 +132,9 @@ selectors remain available.
   Torch execution. Select a Torch device in each neural inference panel.
 - `.\DeepFaceLive.bat --torch-only --dfm-cuda-graph` also enables CUDA
   graph replay for single-crop DFM inference. The **NVIDIA** startup option
-  enables this automatically with Torch. The first call for a new pass
-  configuration captures the graph and reserves additional GPU memory.
+  enables this automatically with Torch and also replays YOLOv5Face at a
+  480-pixel window and FaceMesh at its fixed input size. The first call
+  captures each graph and reserves additional GPU memory.
   CPU, ROCm and ONNX Runtime do not use CUDA graphs.
 
 Run `python main.py run DeepFaceLive` in the configured environment to

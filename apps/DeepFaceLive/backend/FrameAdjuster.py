@@ -72,16 +72,15 @@ class FrameAdjusterWorker(BackendWorker):
             if bcd is not None:
                 bcd.assign_weak_heap(self.weak_heap)
 
-                frame_image_name = bcd.get_frame_image_name()
-                frame_image = bcd.get_image(frame_image_name)
-
-                if frame_image is not None:
-                    frame_image_ip = ImageProcessor(frame_image)
-                    frame_image_ip.median_blur(5, opacity=state.median_blur_per / 100.0 )
-                    frame_image_ip.reresize( state.degrade_bicubic_per / 100.0, interpolation=ImageProcessor.Interpolation.CUBIC)
-
-                    frame_image = frame_image_ip.get_image('HWC')
-                    bcd.set_image(frame_image_name, frame_image)
+                # Keep the existing heap reference when neither filter is active.
+                if state.median_blur_per or state.degrade_bicubic_per:
+                    frame_image_name = bcd.get_frame_image_name()
+                    frame_image = bcd.get_image(frame_image_name)
+                    if frame_image is not None:
+                        ip = ImageProcessor(frame_image)
+                        ip.median_blur(5, opacity=state.median_blur_per / 100.0)
+                        ip.reresize(state.degrade_bicubic_per / 100.0, interpolation=ImageProcessor.Interpolation.CUBIC)
+                        bcd.set_image(frame_image_name, ip.get_image('HWC'))
 
                 self.stop_profile_timing()
                 self.pending_bcd = bcd
