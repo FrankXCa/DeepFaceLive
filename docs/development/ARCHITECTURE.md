@@ -139,6 +139,8 @@ is optional for the PyTorch pipeline.
   With NVIDIA graph replay enabled, stable crop settings let the merger
   replay mask and color operations on each new set of pixels. It keeps one
   graph and runs eagerly while crop dimensions or controls are changing.
+  On each device, the merger reuses one CUDA stream for graph capture so
+  repeated settings changes do not cycle through the DFM capture streams.
   For bilinear byte output with one mask, a single GPU pass samples the
   transformed crop, blends it and converts to BGR bytes. It applies color
   compression to the entire frame, including pixels outside the mask.
@@ -154,6 +156,10 @@ is optional for the PyTorch pipeline.
   views and window previews during sequence export keep floating-point data
   unless the same merged frame is also streamed. Other backends convert at
   the output.
+- For frames of 1280 × 720 pixels or more, the Linux
+  [streamer](../../xlib/streamer/FFMPEGStreamer.py) requests a 1 MiB input
+  pipe to reduce blocking while writing raw BGR data to FFmpeg. If the
+  kernel denies the request, streaming continues with the default pipe size.
 
 See [validation results](../VALIDATION.md) for measured differences between
 the reference backends and the effects of the performance changes.

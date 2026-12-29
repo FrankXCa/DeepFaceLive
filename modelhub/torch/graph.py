@@ -88,10 +88,11 @@ def select_outputs(net, indices):
     return torch.fx.GraphModule(net, graph).eval()
 
 
-def capture_cuda_graph(net, args):
+def capture_cuda_graph(net, args, *, stream=None):
     """Prepare a single fixed-shape graph. The result buffers are reused."""
     args = tuple(x.clone() for x in args)
-    stream = torch.cuda.Stream()
+    if stream is None:
+        stream = torch.cuda.Stream()
     stream.wait_stream(torch.cuda.current_stream())
     with torch.cuda.stream(stream):
         for _ in range(3):

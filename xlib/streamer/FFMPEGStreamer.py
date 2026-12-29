@@ -1,3 +1,5 @@
+import sys
+
 import numpy as np
 
 from .. import ffmpeg as lib_ffmpeg
@@ -37,7 +39,15 @@ class FFMPEGStreamer:
                 '-q:v', '2',
                 f'udp://{self._addr}:{self._port}'
         ]
-        self._ffmpeg_proc = lib_ffmpeg.run (args, pipe_stdin=True, quiet_stderr=True)#, pipe_stderr=True)
+        self._ffmpeg_proc = lib_ffmpeg.run(args, pipe_stdin=True, quiet_stderr=True)
+        if (sys.platform == 'linux' and self._ffmpeg_proc is not None
+                and self._width * self._height >= 1280 * 720):
+            # Reduce wakeups on large raw frames without queuing a whole frame.
+            import fcntl
+            try:
+                fcntl.fcntl(self._ffmpeg_proc.stdin, fcntl.F_SETPIPE_SZ, 1024 * 1024)
+            except OSError:
+                pass  # Retain the default pipe size on systems with a lower limit.
 
     def push_frame(self, img : np.ndarray, fps=None):
         height, width = img.shape[:2]

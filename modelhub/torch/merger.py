@@ -1,6 +1,7 @@
 """FaceMerger's tensor implementation, using the worker settings for this frame."""
 
 import warnings
+from functools import lru_cache
 
 import numpy as np
 import torch
@@ -9,6 +10,13 @@ from xlib import appargs
 from xlib.torch import image as im
 from .graph import capture_cuda_graph
 from .session import torch_device
+
+
+@lru_cache(None)
+def _merge_stream(device):
+    # Repeated settings changes can cycle through the CUDA stream pool and
+    # reuse a DFM capture stream while its graph is still live.
+    return torch.cuda.Stream(device=device)
 
 
 def masks(state, resolution, source, celeb, landmarks, device, opencv):
@@ -59,7 +67,7 @@ class TorchMerger:
             return prepare(*inputs)
         try:
             with torch.cuda.device(device):
-                self._graph = capture_cuda_graph(prepare, inputs)
+                self._graph = capture_cuda_graph(prepare, inputs, stream=_merge_stream(device))
             self._graph_key = key
         except RuntimeError as error:
             self._can_replay = False
