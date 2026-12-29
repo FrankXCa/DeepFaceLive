@@ -200,7 +200,7 @@ class FaceDetectorWorker(BackendWorker):
                     detector_state = state.get_detector_state()
 
                     frame_image_name = bcd.get_frame_image_name()
-                    frame_image = bcd.get_image(frame_image_name)
+                    frame_image = self.read_source_frame(bcd)
 
                     if frame_image is not None:
                         _,H,W,_ = ImageProcessor(frame_image).get_dims()

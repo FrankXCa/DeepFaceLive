@@ -151,7 +151,7 @@ class FaceMarkerWorker(BackendWorker):
                 is_marker_loaded = is_opencv_lbf or is_google_facemesh or is_insightface_2d106
 
                 if marker_type is not None:
-                    frame_image = bcd.get_image(bcd.get_frame_image_name())
+                    frame_image = self.read_source_frame(bcd)
 
                     if frame_image is not None and is_marker_loaded:
                         fsi_list = bcd.get_face_swap_info_list()

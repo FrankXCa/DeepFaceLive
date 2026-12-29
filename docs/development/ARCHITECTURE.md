@@ -91,7 +91,10 @@ Seven `BackendConnection` instances carry frame packets. Each
 `BackendConnectionData` packet contains timing, face rectangles, landmarks,
 affine transforms and references to images in the 2,048 MB `BackendWeakHeap`.
 The four Qt previews read the source, aligned face, swapped face and merged
-frame from this shared storage.
+frame from this shared storage. On Windows, the detector, marker and
+aligner each reuse a private buffer for their source image. Every read
+copies the current frame and checks that its shared storage was valid
+before and after the copy.
 
 Each processing worker waits for the next worker to pick up its previous
 result before reading another frame. This keeps the stages running in

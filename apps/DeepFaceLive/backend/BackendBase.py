@@ -1,5 +1,6 @@
 import multiprocessing
 import pickle
+import sys
 import time
 from enum import IntEnum
 from typing import List, Union, Tuple
@@ -257,6 +258,22 @@ class BackendWorker(lib_csw.Worker):
         self._profile_timing_measurer = lib_time.AverageMeasurer(samples=120)
 
         self.active_device = None
+        self._source_frame = None
+
+    def read_source_frame(self, bcd):
+        """A worker-local snapshot, valid until the next read by this worker."""
+        name = bcd.get_frame_image_name()
+        # Reusing full-frame allocations reduced copy time on Windows.
+        if sys.platform != 'win32':
+            return bcd.get_image(name)
+
+        shape, dtype = bcd.get_image_shape_dtype(name)
+        if shape is None:
+            return None
+        frame = self._source_frame
+        if frame is None or frame.shape != shape or frame.dtype != dtype:
+            frame = self._source_frame = np.empty(shape, dtype=dtype)
+        return bcd.get_image(name, out=memoryview(frame).cast('B'))
 
     def can_process_frame(self):
         # Leave the next input in its queue until the downstream worker has

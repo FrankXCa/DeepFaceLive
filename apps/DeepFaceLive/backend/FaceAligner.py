@@ -150,7 +150,7 @@ class FaceAlignerWorker(BackendWorker):
                 bcd.assign_weak_heap(self.weak_heap)
 
                 frame_image_name = bcd.get_frame_image_name()
-                frame_image = bcd.get_image(frame_image_name)
+                frame_image = self.read_source_frame(bcd)
 
                 if all_is_not_None(state.face_coverage, state.resolution, frame_image):
                     for face_id, fsi in enumerate( bcd.get_face_swap_info_list() ):
