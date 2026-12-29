@@ -97,9 +97,10 @@ To switch to a webcam, turn off **File source**, enable **Camera source**
 and select the camera under **Device index**. Check **Source frame**
 before adjusting the swap. You can also [use an Android phone as a webcam](docs/guides/ANDROID_CAMERA.md).
 
-For video calls, set **Stream output → Target delay** to **0 ms**. If the
-picture falls behind, try **Camera source → Low latency**. It skips new
-camera frames when the pipeline is busy. Leave it off to prioritize frame rate.
+For video calls, set **Stream output → Target delay** to **0 ms**.
+New camera profiles enable **Camera source → Low latency** by default.
+Existing profiles keep their settings. When processing falls behind, this
+option skips new camera frames to reduce lag. Turn it off to favor frame rate.
 
 In **Stream output**, choose **Merged frame** for a face swap or **Swapped face**
 for an animated portrait. Click **window**. In OBS, add a **Window Capture**

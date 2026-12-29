@@ -364,10 +364,15 @@ class WorkerState(BackendWorkerState):
         self.driver : _DriverType = None
         self.resolution : _ResolutionType = None
         self.fps : float = None
-        self.low_latency : bool = False
+        self.low_latency : bool = True
         self.rotation : _RotationType = None
         self.flip_horizontal : bool = None
         self.settings_by_idx = {}
+
+    def __setstate__(self, state):
+        # Profiles saved before this option existed used unrestricted capture.
+        state.setdefault('low_latency', False)
+        super().__setstate__(state)
 
 class Sheet:
     class Host(lib_csw.Sheet.Host):

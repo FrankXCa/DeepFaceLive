@@ -23,15 +23,17 @@ For a live stream or recording, check the audio timing below.
 
 ## Reduce camera latency
 
-Start with **Stream output → Target delay** at **0 ms**. If movement still
-lags under load, enable **Camera source → Low latency**. This option is off
-by default. While four camera frames are in the pipeline, DeepFaceLive
-keeps reading the camera and skips new frames before face detection.
-The image can keep up with motion at the cost of a lower frame rate.
+Start with **Stream output → Target delay** at **0 ms**. New camera profiles
+enable **Camera source → Low latency** by default. Existing profiles keep
+your choice. Profiles saved before this option was introduced keep it off.
 
-For a 60 fps camera and OBS **Window Capture**, try **Low latency** first.
-Watch for a delay between your movements and the preview, even if the FPS
-counter looks good. If motion is uneven, try limiting the camera to 30 fps.
+When four camera frames are still in progress, DeepFaceLive keeps reading
+the camera and skips new frames before face detection. This reduces lag
+under load and can lower the output frame rate.
+
+For a 60 fps camera and OBS **Window Capture**, compare your movements with
+the preview. If motion looks uneven, try turning **Low latency** off to
+favor frame rate, or limit the camera to 30 fps.
 
 This setting leaves **File source** unchanged and pauses automatically
 while **Save sequence** is active. It does not change your audio offset
