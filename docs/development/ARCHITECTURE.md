@@ -127,6 +127,14 @@ is optional for the PyTorch pipeline.
   merger runs without it. On NVIDIA, the merger queues image uploads on
   the same CUDA stream and waits for the result when copying it back to
   the CPU. At full opacity, blending skips the zero-weight background term.
+  With NVIDIA graph replay enabled, stable crop settings let the merger
+  replay mask and color operations on each new set of pixels. It keeps one
+  graph and runs eagerly while crop dimensions or controls are changing.
+  For bilinear byte output with one mask, a single GPU pass samples the
+  transformed crop, blends it and converts to BGR bytes. It applies color
+  compression to the entire frame, including pixels outside the mask.
+  Other interpolations and intermediate floating-point merges use the
+  regular tensor operations.
 - Merging uses float32 through the last face, including values above one
   from optional [color compression](MERGER_SEMANTICS.md). For a merged
   output window or UDP stream, the NVIDIA Torch merger converts the final

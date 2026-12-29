@@ -5,13 +5,16 @@ import torch
 from torch.nn import functional as F
 
 
-def from_image(image, device):
-    # Queue NVIDIA uploads on the merge stream. The final CPU read in
-    # to_image waits for all of them. Keep ROCm transfers synchronous.
+def upload(image, device):
+    # The final CPU read waits for the queued NVIDIA uploads.
+    # Keep ROCm transfers synchronous.
     if torch.is_tensor(image):
-        value = image
-    else:
-        value = torch.from_numpy(np.ascontiguousarray(image)).to(device, non_blocking=not torch.version.hip)
+        return image.to(device)
+    return torch.from_numpy(np.ascontiguousarray(image)).to(device, non_blocking=not torch.version.hip)
+
+
+def from_image(image, device):
+    value = upload(image, device)
     if value.ndim == 2:
         value = value.unsqueeze(-1)
     value = value.permute(2, 0, 1)
@@ -81,13 +84,17 @@ def resize(image, size, mode='bilinear'):
                    mode, replicate=True)
 
 
-def warp(image, matrix, size, mode='bilinear', *, opencv=False):
-    """Forward 2x3 pixel matrix, zero outside the source image."""
-    h, w = size
+def inverse_affine(matrix, *, opencv=False):
     (a,b,c), (d,e,f) = np.asarray(matrix, dtype=np.float64 if opencv else np.float32)
     det = a*e - b*d
     inv = 1./det if det != 0 else 0.
-    a,b,c,d,e,f = (float(n*inv) for n in (e, -b, b*f-e*c, -d, a, d*c-a*f))
+    return tuple(float(n*inv) for n in (e, -b, b*f-e*c, -d, a, d*c-a*f))
+
+
+def warp(image, matrix, size, mode='bilinear', *, opencv=False):
+    """Forward 2x3 pixel matrix, zero outside the source image."""
+    h, w = size
+    a,b,c,d,e,f = inverse_affine(matrix, opencv=opencv)
     dtype = torch.float64 if opencv else torch.float32
     x = torch.arange(w, device=image.device, dtype=dtype)
     y = torch.arange(h, device=image.device, dtype=dtype)[:, None]

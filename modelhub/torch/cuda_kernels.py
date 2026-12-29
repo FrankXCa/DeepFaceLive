@@ -5,6 +5,8 @@ import warnings
 
 import torch
 
+from xlib.torch import image as im
+
 # cv2.INTER_LINEAR on float images uses half-pixel centers, double-precision
 # coordinates and two successive float lerps. Quantize only after resampling.
 _RESTORE = r"""
@@ -98,6 +100,7 @@ def restore_dfm(values, size, on_device=None):
     with torch.cuda.device(device):
         kernel(grid=((n+255)//256, 1, 1), block=(256, 1, 1),
                args=[source.contiguous(), face.contiguous(), celeb.contiguous(), out, iw, ih, ow, oh])
+
     def views(pixels):
         return (pixels[:n].reshape(1, oh, ow, 1), pixels[n:4*n].reshape(1, oh, ow, 3),
                 pixels[4*n:].reshape(1, oh, ow, 1))
@@ -107,3 +110,87 @@ def restore_dfm(values, size, on_device=None):
     if on_device is not None:
         on_device(*(crop[0] for crop in views(out)))
     return views(out.cpu().numpy())
+
+
+_COMPOSE = r"""
+// Preserve the normalized coordinates used by grid_sample with align_corners=False.
+__device__ float project(float a, float b, float c, int x, int y, int size) {
+    float pixel = x * a + y * b + c;
+    float g = (2.f * pixel + 1.f) * (1.f / size) - 1.f;
+    return fmaf(g + 1.f, (float) size, -1.f) * .5f;
+}
+
+__device__ float sample(const float *src, int w, int h, int x, int y,
+                        float nw, float ne, float sw, float se) {
+    float output = 0.f;
+    if (y >= 0) {
+        if (x >= 0)    output = fmaf(nw, src[y*w+x], output);
+        if (x + 1 < w) output = fmaf(ne, src[y*w+x+1], output);
+    }
+    if (y + 1 < h) {
+        if (x >= 0)    output = fmaf(sw, src[(y+1)*w+x], output);
+        if (x + 1 < w) output = fmaf(se, src[(y+1)*w+x+1], output);
+    }
+    return output;
+}
+
+// Sample only inside the crop. Compression also applies to the background.
+extern "C" __global__ void compose_frame(
+        const unsigned char *frame, const float *crops, unsigned char *out,
+        int width, int height, int w, int h,
+        double a, double b, double c, double d, double e, double f,
+        double opacity, double k, int round_bytes) {
+    int i = blockIdx.x * blockDim.x + threadIdx.x;
+    if (i >= width*height) return;
+    int x = i % width, y = i / width;
+    float u = project(a,b,c,x,y,w);
+    float v = project(d,e,f,x,y,h);
+    float alpha = 0.f;
+    int ix = 0, iy = 0;
+    float nw = 0.f, ne = 0.f, sw = 0.f, se = 0.f;
+    if (u > -1.f && v > -1.f && u < w && v < h) {
+        ix = (int)floorf(u);
+        iy = (int)floorf(v);
+        float l = (ix + 1) - u, r = u - ix;
+        float t = (iy + 1) - v, btm = v - iy;
+        nw = l*t; ne = r*t; sw = l*btm; se = r*btm;
+        alpha = sample(crops, w,h,ix,iy,nw,ne,sw,se);
+        alpha = alpha <= 1.f/255.f ? 0.f : fminf(1.f,alpha);
+    }
+    for (int ch = 0; ch < 3; ++ch) {
+        int j = 3*i + ch;
+        float value = frame[j] * (1.f/255.f);
+        if (alpha > 0.f) {
+            float face = sample(crops + (ch+1)*w*h, w,h,ix,iy,nw,ne,sw,se);
+            face = fminf(1.f, fmaxf(0.f, face));
+            float bg = value * (1.f - alpha);
+            if (opacity != 1.)
+                bg += value * alpha * (float)(1. - opacity);
+            value = bg + face * alpha * (float)opacity;
+        }
+        // Torch takes the scalar reciprocal before narrowing to float.
+        if (k)
+            value = floorf(value * (float)k) * (float)(1. / k) + (float)(2. / k);
+        float pixel = fminf(255.f, fmaxf(0.f, value * 255.f));
+        out[j] = (unsigned char)(round_bytes ? __float2int_rn(pixel) : (int)pixel);
+    }
+}
+"""
+
+
+def compose_frame(frame, crops, matrix, opacity, compression, rounded):
+    """Warp one mask and three BGR channels straight into interleaved bytes."""
+    device = crops.device
+    kernel = compile_kernel(device, _COMPOSE, 'compose_frame')
+    if kernel is None:
+        return None
+    height, width = frame.shape[:2]
+    h, w = crops.shape[1:]
+    background = im.upload(frame, device)
+    output = torch.empty_like(background)
+    k = max(4., 127. - compression) if compression else 0.
+    with torch.cuda.device(device):
+        kernel(grid=((width*height+255)//256, 1, 1), block=(256, 1, 1),
+               args=[background, crops.contiguous(), output, width, height, w, h,
+                     *im.inverse_affine(matrix), float(opacity), k, int(rounded)])
+    return output.cpu().numpy()

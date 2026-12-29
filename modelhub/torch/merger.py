@@ -1,8 +1,13 @@
 """FaceMerger's tensor implementation, using the worker settings for this frame."""
 
+import warnings
+
+import numpy as np
 import torch
 
+from xlib import appargs
 from xlib.torch import image as im
+from .graph import capture_cuda_graph
 from .session import torch_device
 
 
@@ -18,20 +23,72 @@ class TorchMerger:
     def __init__(self, spec):
         self.device = torch_device(spec)
         self.opencv = self.device.type == 'cpu'
+        self._can_replay = (not self.opencv and not torch.version.hip
+                            and appargs.get_arg_str('DFL_DEVICE') == 'NVIDIA'
+                            and appargs.get_arg_bool('DFM_CUDA_GRAPH'))
+        self._previous = self._graph_key = self._graph = None
+
+    def _layers(self, state, resolution, aligned, source, landmarks, swapped, celeb, replay):
+        device, cpu = self.device, self.opencv
+
+        def prepare(target, base, src, dst, points=None):
+            _, mask = masks(state, resolution, src, dst, points, device, cpu)
+            face = im.from_image(target, device)
+            if state.color_transfer == 'rct':
+                face = im.transfer_color(face, im.from_image(base, device), mask, opencv=cpu)
+            return mask, face
+
+        if not (replay and self._can_replay) or aligned is None or source is None or celeb is None:
+            return prepare(swapped, aligned, source, celeb, landmarks)
+
+        images = [swapped, aligned, source, celeb]
+        if state.face_mask_lmrks:
+            images.append(landmarks)
+        inputs = [im.upload(image, device) for image in images]
+        key = (resolution, state.face_mask_source, state.face_mask_celeb, state.face_mask_lmrks,
+               state.face_mask_erode, state.face_mask_blur, state.color_transfer,
+               tuple((x.shape, x.stride(), x.dtype) for x in inputs))
+
+        # Wait for stable crop settings and retain only the most recent graph.
+        # Frame position, opacity and output rounding are applied after replay.
+        repeat = key == self._previous
+        self._previous = key
+        if key == self._graph_key:
+            return self._graph(*inputs)
+        if not repeat:
+            return prepare(*inputs)
+        try:
+            with torch.cuda.device(device):
+                self._graph = capture_cuda_graph(prepare, inputs)
+            self._graph_key = key
+        except RuntimeError as error:
+            self._can_replay = False
+            warnings.warn(f'Merger graph unavailable, using eager Torch: {error}', RuntimeWarning)
+            return prepare(*inputs)
+        return self._graph(*inputs)
 
     @torch.inference_mode()
     def merge(self, state, frame, resolution, aligned, source_mask, landmarks_mask,
               swapped, celeb_mask, matrix, width, height, do_color_compression, *,
               output_uint8=False, round_uint8=False):
         device, cpu = self.device, self.opencv
-        _, mask = masks(state, resolution, source_mask, celeb_mask, landmarks_mask, device, cpu)
-        face = im.from_image(swapped, device)
-        if state.color_transfer == 'rct':
-            face = im.transfer_color(face, im.from_image(aligned, device), mask, opencv=cpu)
+        # Only the last face can be quantized. Intermediate merges need floats.
+        as_bytes = output_uint8 and do_color_compression and device.type == 'cuda' and not torch.version.hip
+        direct = (as_bytes and state.interpolation == 'bilinear' and frame.dtype == np.uint8
+                  and frame.shape == (height, width, 3))
+        mask, face = self._layers(state, resolution, aligned, source_mask, landmarks_mask,
+                                  swapped, celeb_mask, direct)
         size = height, width
         if state.interpolation == 'bilinear':
             # The same grid works for DFM masks and the three-channel Insight masks.
-            warped = im.warp(torch.cat((mask, face)), matrix, size, opencv=cpu)
+            crops = torch.cat((mask, face))
+            if direct and mask.shape[0] == 1 and face.shape[0] == 3 and crops.dtype == torch.float32:
+                from .cuda_kernels import compose_frame
+                result = compose_frame(frame, crops, matrix, state.face_opacity,
+                                       float(state.color_compression), round_uint8)
+                if result is not None:
+                    return result
+            warped = im.warp(crops, matrix, size, opencv=cpu)
             alpha, face = warped.split((mask.shape[0], face.shape[0]))
         else:
             alpha = im.warp(mask, matrix, size, opencv=cpu)
@@ -42,6 +99,4 @@ class TorchMerger:
             face = face.clamp(0, 1)
         result = im.compose(im.from_image(frame, device), face, alpha, float(state.face_opacity),
                             float(state.color_compression) if do_color_compression else 0.)
-        # Only the last face can be quantized. Preserve floats for subsequent merges.
-        as_bytes = output_uint8 and do_color_compression and device.type == 'cuda' and not torch.version.hip
         return im.to_image(result, uint8=as_bytes, round_uint8=round_uint8)
