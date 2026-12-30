@@ -98,6 +98,11 @@ before and after the copy. On Windows the source and merged previews
 also reuse their own buffers. They release the previous Qt image on the
 GUI thread before loading the next snapshot.
 
+On Windows, StreamOutput can reuse a buffer for a single camera frame
+(source or merged) when the target delay is zero. Both the window and
+FFmpeg consume the image during that update. Delayed output, file playback,
+side-by-side views and sequence saving keep independent snapshots.
+
 With temporal smoothing above one, detection boxes and landmarks keep a
 rolling history. A new frame without a face clears the history. A break
 in frame numbering or a change in frame count also resets it. Replaying

@@ -258,6 +258,12 @@ class StreamOutputWorker(BackendWorker):
         self.save_state()
         self._streamer.set_addr_port(state.stream_addr, state.stream_port)
 
+    def _read_output_frame(self, bcd, name, state):
+        # At zero delay the window and encoder consume the camera image in this tick.
+        if state.target_delay == 0 and state.sequence_path is None and bcd.get_frame_count() is None:
+            return self.read_frame(bcd, name)
+        return bcd.get_image(name)
+
     def on_tick(self):
         cs, state = self.get_control_sheet(), self.get_state()
 
@@ -279,11 +285,11 @@ class StreamOutputWorker(BackendWorker):
                 view_image = None
 
                 if source_type == SourceType.SOURCE_FRAME:
-                    view_image = bcd.get_image(bcd.get_frame_image_name())
+                    view_image = self._read_output_frame(bcd, bcd.get_frame_image_name(), state)
                 elif source_type in [SourceType.MERGED_FRAME, SourceType.MERGED_FRAME_OR_SOURCE_FRAME]:
-                    view_image = bcd.get_image(bcd.get_merged_image_name())
+                    view_image = self._read_output_frame(bcd, bcd.get_merged_image_name(), state)
                     if view_image is None and source_type == SourceType.MERGED_FRAME_OR_SOURCE_FRAME:
-                        view_image = bcd.get_image(bcd.get_frame_image_name())
+                        view_image = self._read_output_frame(bcd, bcd.get_frame_image_name(), state)
 
                 elif source_type == SourceType.ALIGNED_FACE:
                     aligned_face_id = state.aligned_face_id
