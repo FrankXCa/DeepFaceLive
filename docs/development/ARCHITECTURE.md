@@ -96,6 +96,11 @@ aligner each reuse a private buffer for their source image. Every read
 copies the current frame and checks that its shared storage was valid
 before and after the copy.
 
+With temporal smoothing above one, detection boxes and landmarks keep a
+rolling history. A new frame without a face clears the history. A break
+in frame numbering or a change in frame count also resets it. Replaying
+a paused frame after a control change does not add a new observation.
+
 Each processing worker waits for the next worker to pick up its previous
 result before reading another frame. This keeps the stages running in
 parallel without storing an extra processed frame at every step. The camera

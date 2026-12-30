@@ -8,6 +8,7 @@ from xlib.face import ELandmarks2D, FLandmarks2D, FPose
 from xlib.image import ImageProcessor
 from xlib.mp import csw as lib_csw
 
+from .FaceSmoothing import FaceSmoothing
 from .BackendBase import (BackendConnection, BackendDB, BackendHost,
                           BackendSignal, BackendWeakHeap, BackendWorker,
                           BackendWorkerState)
@@ -46,7 +47,7 @@ class FaceMarkerWorker(BackendWorker):
         self.opencv_lbf = None
         self.google_facemesh = None
         self.insightface_2d106 = None
-        self.temporal_lmrks = []
+        self.smoothing = FaceSmoothing()
 
         lib_os.set_timer_resolution(1)
 
@@ -125,7 +126,7 @@ class FaceMarkerWorker(BackendWorker):
         cfg = cs.temporal_smoothing.get_config()
         temporal_smoothing = state.get_marker_state().temporal_smoothing = int(np.clip(temporal_smoothing,  cfg.min, cfg.max))
         if temporal_smoothing == 1:
-            self.temporal_lmrks = []
+            self.smoothing = FaceSmoothing()
         cs.temporal_smoothing.set_number(temporal_smoothing)
         self.save_state()
         self.reemit_frame_signal.send()
@@ -140,7 +141,6 @@ class FaceMarkerWorker(BackendWorker):
             bcd = self.bc_in.read(timeout=0.005)
             if bcd is not None:
                 bcd.assign_weak_heap(self.weak_heap)
-                is_frame_reemitted = bcd.get_is_frame_reemitted()
 
                 marker_type = state.marker_type
                 marker_state = state.get_marker_state()
@@ -155,9 +155,10 @@ class FaceMarkerWorker(BackendWorker):
 
                     if frame_image is not None and is_marker_loaded:
                         fsi_list = bcd.get_face_swap_info_list()
-                        if marker_state.temporal_smoothing != 1 and \
-                            len(self.temporal_lmrks) != len(fsi_list):
-                            self.temporal_lmrks = [ [] for _ in range(len(fsi_list)) ]
+                        smooth = marker_state.temporal_smoothing > 1
+                        if smooth:
+                            rects = [fsi.face_urect for fsi in fsi_list]
+                            self.smoothing.begin_frame(bcd, rects, marker_state.temporal_smoothing)
 
                         for face_id, fsi in enumerate(fsi_list):
                             if fsi.face_urect is not None:
@@ -173,11 +174,8 @@ class FaceMarkerWorker(BackendWorker):
                                 elif is_insightface_2d106:
                                     lmrks = self.insightface_2d106.extract(face_image)[0]
 
-                                if marker_state.temporal_smoothing != 1:
-                                    if not is_frame_reemitted or len(self.temporal_lmrks[face_id]) == 0:
-                                        self.temporal_lmrks[face_id].append(lmrks)
-                                    self.temporal_lmrks[face_id] = self.temporal_lmrks[face_id][-marker_state.temporal_smoothing:]
-                                    lmrks = np.mean(self.temporal_lmrks[face_id],0 )
+                                if smooth:
+                                    lmrks = self.smoothing.average(face_id, lmrks)
 
                                 if is_google_facemesh:
                                     fsi.face_pose = FPose.from_3D_468_landmarks(lmrks)

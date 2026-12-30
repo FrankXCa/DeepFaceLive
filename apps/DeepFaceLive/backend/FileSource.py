@@ -73,6 +73,7 @@ class FileSourceWorker(BackendWorker):
             if self.fp is not None:
                 self.fp.dispose()
             self.fp = fp
+            self.last_p_frame = None
 
     #######################
     ### messages
@@ -282,7 +283,7 @@ class FileSourceWorker(BackendWorker):
                     bcd = BackendConnectionData(uid=self.bcd_uid)
 
                     bcd.assign_weak_heap(self.weak_heap)
-                    bcd.set_is_frame_reemitted(reemit_frame)
+                    bcd.set_is_frame_reemitted(pr.new_frame is None)
                     bcd.set_frame_count(p_frame.frame_count)
                     bcd.set_frame_num(p_frame.frame_num)
                     bcd.set_frame_fps(p_frame.fps)

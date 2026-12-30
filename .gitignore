@@ -10,6 +10,9 @@
 !/build/windows/build_torch.py
 
 # Only source, portable documentation and fixture recipes belong here.
+!/apps/
+!/apps/DeepFaceLive/
+!/apps/DeepFaceLive/backend/
 !/docs/
 !/docs/development/
 !/docs/guides/

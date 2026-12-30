@@ -8,6 +8,7 @@ from xlib.image import ImageProcessor
 from xlib.mp import csw as lib_csw
 from xlib.python import all_is_not_None
 
+from .FaceSmoothing import FaceSmoothing
 from .BackendBase import (BackendConnection, BackendDB, BackendHost,
                           BackendSignal, BackendWeakHeap, BackendWorker,
                           BackendWorkerState, BackendFaceSwapInfo)
@@ -64,7 +65,7 @@ class FaceDetectorWorker(BackendWorker):
         self.bc_in = bc_in
         self.bc_out = bc_out
 
-        self.temporal_rects = []
+        self.smoothing = FaceSmoothing()
         self.CenterFace = None
         self.S3FD = None
         self.YoloV5Face = None
@@ -175,7 +176,7 @@ class FaceDetectorWorker(BackendWorker):
         cfg = cs.temporal_smoothing.get_config()
         temporal_smoothing = state.get_detector_state().temporal_smoothing = int(np.clip(temporal_smoothing, cfg.min, cfg.max))
         if temporal_smoothing == 1:
-            self.temporal_rects = []
+            self.smoothing = FaceSmoothing()
         cs.temporal_smoothing.set_number(temporal_smoothing)
         self.save_state()
         self.reemit_frame_signal.send()
@@ -190,7 +191,6 @@ class FaceDetectorWorker(BackendWorker):
             bcd = self.bc_in.read(timeout=0.005)
             if bcd is not None:
                 bcd.assign_weak_heap(self.weak_heap)
-                is_frame_reemitted = bcd.get_is_frame_reemitted()
 
                 detector_type = state.detector_type
                 if (detector_type == DetectorType.CENTER_FACE and self.CenterFace is not None) or \
@@ -230,29 +230,24 @@ class FaceDetectorWorker(BackendWorker):
                         elif detector_state.sort_by == FaceSortBy.BOTTOM_TOP:
                             rects = FRect.sort_by_dist_from_vertical_point(rects, 1)
 
-                        if len(rects) != 0:
-                            max_faces = detector_state.max_faces
-                            if max_faces != 0 and len(rects) > max_faces:
-                                rects = rects[:max_faces]
+                        max_faces = detector_state.max_faces
+                        if max_faces and len(rects) > max_faces:
+                            rects = rects[:max_faces]
 
-                            if detector_state.temporal_smoothing != 1:
-                                if len(self.temporal_rects) != len(rects):
-                                    self.temporal_rects = [ [] for _ in range(len(rects)) ]
+                        smooth = detector_state.temporal_smoothing > 1
+                        if smooth:
+                            self.smoothing.begin_frame(bcd, rects, detector_state.temporal_smoothing)
 
-                            for face_id, face_urect in enumerate(rects):
-                                if detector_state.temporal_smoothing != 1:
-                                    if not is_frame_reemitted or len(self.temporal_rects[face_id]) == 0:
-                                        self.temporal_rects[face_id].append( face_urect.as_4pts() )
+                        for face_id, face_urect in enumerate(rects):
+                            if smooth:
+                                points = self.smoothing.average(face_id, face_urect.as_4pts())
+                                face_urect = FRect.from_4pts(points)
 
-                                    self.temporal_rects[face_id] = self.temporal_rects[face_id][-detector_state.temporal_smoothing:]
-
-                                    face_urect = FRect.from_4pts ( np.mean(self.temporal_rects[face_id],0 ) )
-
-                                if face_urect.get_area() != 0:
-                                    fsi = BackendFaceSwapInfo()
-                                    fsi.image_name = frame_image_name
-                                    fsi.face_urect = face_urect
-                                    bcd.add_face_swap_info(fsi)
+                            if face_urect.get_area() != 0:
+                                fsi = BackendFaceSwapInfo()
+                                fsi.image_name = frame_image_name
+                                fsi.face_urect = face_urect
+                                bcd.add_face_swap_info(fsi)
 
                     self.stop_profile_timing()
                     self.bc_out.write(bcd)
