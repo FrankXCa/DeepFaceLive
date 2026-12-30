@@ -112,7 +112,7 @@ class FaceDetectorWorker(BackendWorker):
 
             cs.max_faces.enable()
             cs.max_faces.set_config(lib_csw.Number.Config(min=0, max=256, step=1, decimals=0, allow_instant_update=True))
-            cs.max_faces.set_number(detector_state.max_faces or 1)
+            cs.max_faces.set_number(detector_state.max_faces if detector_state.max_faces is not None else 1)
 
             if detector_type in [DetectorType.CENTER_FACE, DetectorType.S3FD, DetectorType.YOLOV5]:
                 cs.fixed_window_size.enable()
@@ -160,7 +160,7 @@ class FaceDetectorWorker(BackendWorker):
     def on_cs_max_faces(self, max_faces):
         state, cs = self.get_state(), self.get_control_sheet()
         cfg = cs.max_faces.get_config()
-        max_faces = state.get_detector_state().max_faces = np.clip(max_faces, cfg.min, cfg.max)
+        max_faces = state.get_detector_state().max_faces = int(np.clip(max_faces, cfg.min, cfg.max))
         cs.max_faces.set_number(max_faces)
         self.save_state()
         self.reemit_frame_signal.send()

@@ -101,6 +101,11 @@ rolling history. A new frame without a face clears the history. A break
 in frame numbering or a change in frame count also resets it. Replaying
 a paused frame after a control change does not add a new observation.
 
+Smoothing associates faces by position in the source image. Two boxes
+match when each contains the other's center and neither has another
+possible match. Ambiguous faces start with the current observation. The
+selected sort order and face limit still determine the output slots.
+
 Each processing worker waits for the next worker to pick up its previous
 result before reading another frame. This keeps the stages running in
 parallel without storing an extra processed frame at every step. The camera
