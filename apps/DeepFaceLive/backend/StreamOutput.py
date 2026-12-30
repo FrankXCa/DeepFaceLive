@@ -259,6 +259,9 @@ class StreamOutputWorker(BackendWorker):
         self._streamer.set_addr_port(state.stream_addr, state.stream_port)
 
     def _read_output_frame(self, bcd, name, state):
+        # A missing merge can still use this buffer for the source frame.
+        if name is None:
+            return None
         # At zero delay the window and encoder consume the camera image in this tick.
         if state.target_delay == 0 and state.sequence_path is None and bcd.get_frame_count() is None:
             return self.read_frame(bcd, name)
