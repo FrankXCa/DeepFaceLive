@@ -151,10 +151,11 @@ class FaceMarkerWorker(BackendWorker):
                 is_marker_loaded = is_opencv_lbf or is_google_facemesh or is_insightface_2d106
 
                 if marker_type is not None:
-                    frame_image = self.read_source_frame(bcd)
+                    fsi_list = bcd.get_face_swap_info_list()
+                    frame_image = self.read_source_frame(bcd) if fsi_list else None
 
-                    if frame_image is not None and is_marker_loaded:
-                        fsi_list = bcd.get_face_swap_info_list()
+                    # An empty observation still clears landmark history.
+                    if is_marker_loaded and (not fsi_list or frame_image is not None):
                         smooth = marker_state.temporal_smoothing > 1
                         if smooth:
                             rects = [fsi.face_urect for fsi in fsi_list]

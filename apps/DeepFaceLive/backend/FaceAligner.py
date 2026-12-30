@@ -150,10 +150,11 @@ class FaceAlignerWorker(BackendWorker):
                 bcd.assign_weak_heap(self.weak_heap)
 
                 frame_image_name = bcd.get_frame_image_name()
-                frame_image = self.read_source_frame(bcd)
+                fsi_list = bcd.get_face_swap_info_list()
+                frame_image = self.read_source_frame(bcd) if fsi_list else None
 
                 if all_is_not_None(state.face_coverage, state.resolution, frame_image):
-                    for face_id, fsi in enumerate( bcd.get_face_swap_info_list() ):
+                    for face_id, fsi in enumerate(fsi_list):
                         head_yaw = None
                         if state.head_mode or state.freeze_z_rotation:
                             if fsi.face_pose is not None:

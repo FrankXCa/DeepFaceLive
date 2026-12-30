@@ -415,10 +415,10 @@ class FaceMergerWorker(BackendWorker):
                     self.bc_out.write(bcd)
                     return
 
-                merged_frame = bcd.get_image(frame_image_name)
+                fsi_list = bcd.get_face_swap_info_list()
+                merged_frame = bcd.get_image(frame_image_name) if fsi_list else None
 
                 if merged_frame is not None:
-                    fsi_list = bcd.get_face_swap_info_list()
                     fsi_list_len = len(fsi_list)
                     has_merged_faces = False
 

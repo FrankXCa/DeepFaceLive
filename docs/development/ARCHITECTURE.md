@@ -108,6 +108,10 @@ match when each contains the other's center and neither has another
 possible match. Ambiguous faces start with the current observation. The
 selected sort order and face limit still determine the output slots.
 
+Frames with no detections still travel to the output. The marker, aligner
+and merger skip the source image copy when the face list is empty. Frame
+filters and the selected output mode still apply.
+
 Each processing worker waits for the next worker to pick up its previous
 result before reading another frame. This keeps the stages running in
 parallel without storing an extra processed frame at every step. The camera
