@@ -41,6 +41,32 @@ extern "C" __global__ void restore(const float *src, const float *face,
 """
 
 
+def _bind_launch(kernel):
+    # Torch 2.14 opens the driver for every launch. Bind it once to avoid
+    # creating ctypes reference cycles in the frame loop.
+    from torch.cuda._utils import _check_cuda, _get_gpu_runtime_library
+
+    launch = _get_gpu_runtime_library().cuLaunchKernel
+
+    def run(*, grid, block, args):
+        # These two kernels take device pointers, int32 and double arguments.
+        values = []
+        for arg in args:
+            if isinstance(arg, torch.Tensor):
+                if not arg.is_cuda:
+                    raise ValueError('Expected a CUDA tensor')
+                values.append(ctypes.c_void_p(arg.data_ptr()))
+            elif isinstance(arg, int):
+                values.append(ctypes.c_int(arg))
+            else:
+                values.append(ctypes.c_double(arg))
+        pointers = (ctypes.c_void_p * len(values))(*map(ctypes.addressof, values))
+        stream = ctypes.c_void_p(torch.cuda.current_stream().cuda_stream)
+        _check_cuda(launch(kernel.func, *grid, *block, 0, stream, pointers, None))
+
+    return run
+
+
 def _compile(source, name, device):
     # torch.cuda._compile_kernel also looks for a system CUDA Toolkit.
     # These kernels use only NVRTC builtins, so the wheel is sufficient.
@@ -62,7 +88,8 @@ def _compile(source, name, device):
         check(nvrtc.nvrtcGetCUBINSize(program, ctypes.byref(size)))
         binary = ctypes.create_string_buffer(size.value)
         check(nvrtc.nvrtcGetCUBIN(program, binary))
-        return _cuda_load_module(binary.raw, [name])[name]
+        kernel = _cuda_load_module(binary.raw, [name])[name]
+        return _bind_launch(kernel) if isinstance(getattr(kernel, 'func', None), ctypes.c_void_p) else kernel
     finally:
         nvrtc.nvrtcDestroyProgram(ctypes.byref(program))
 
