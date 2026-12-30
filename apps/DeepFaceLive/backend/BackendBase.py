@@ -120,6 +120,17 @@ class BackendConnectionData:
             return np.ndarray(shape, dtype=dtype, buffer=buffer)
         return None
 
+    def copy_image(self, key, buffer):
+        """Copy into reusable storage, resizing it when the image format changes."""
+        shape, dtype = self.get_image_shape_dtype(key)
+        if shape is None:
+            return None
+        if buffer is None or buffer.shape != shape or buffer.dtype != dtype:
+            buffer = np.empty(shape, dtype=dtype)
+        if self.get_file(key, out=memoryview(buffer).cast('B')) is None:
+            return None
+        return buffer
+
     def get_uid(self) -> int: return self._uid
 
     def get_is_frame_reemitted(self) -> Union[bool, None]: return self._is_frame_reemitted
@@ -258,22 +269,17 @@ class BackendWorker(lib_csw.Worker):
         self._profile_timing_measurer = lib_time.AverageMeasurer(samples=120)
 
         self.active_device = None
-        self._source_frame = None
+        self._frame_buffer = None
 
     def read_source_frame(self, bcd):
+        return self.read_frame(bcd, bcd.get_frame_image_name())
+
+    def read_frame(self, bcd, name):
         """A worker-local snapshot, valid until the next read by this worker."""
-        name = bcd.get_frame_image_name()
-        # Reusing full-frame allocations reduced copy time on Windows.
         if sys.platform != 'win32':
             return bcd.get_image(name)
-
-        shape, dtype = bcd.get_image_shape_dtype(name)
-        if shape is None:
-            return None
-        frame = self._source_frame
-        if frame is None or frame.shape != shape or frame.dtype != dtype:
-            frame = self._source_frame = np.empty(shape, dtype=dtype)
-        return bcd.get_image(name, out=memoryview(frame).cast('B'))
+        self._frame_buffer = bcd.copy_image(name, self._frame_buffer)
+        return self._frame_buffer
 
     def can_process_frame(self):
         # Leave the next input in its queue until the downstream worker has

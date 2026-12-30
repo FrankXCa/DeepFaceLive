@@ -242,8 +242,8 @@ class FLandmarks2D(IState):
         h,w = img.shape[0:2]
         pts = self.as_numpy(w_h=(w,h)).astype(np.int32)
 
-        for x, y in pts:
-            cv2.circle(img, (x, y), radius, color, lineType=cv2.LINE_AA)
+        for center in pts.tolist():
+            cv2.circle(img, center, radius, color, lineType=cv2.LINE_AA)
 
     def get_convexhull_mask(self, h_w, color=(1,), dtype=np.float32) -> np.ndarray:
         """

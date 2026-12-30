@@ -94,7 +94,9 @@ The four Qt previews read the source, aligned face, swapped face and merged
 frame from this shared storage. On Windows, the detector, marker and
 aligner each reuse a private buffer for their source image. Every read
 copies the current frame and checks that its shared storage was valid
-before and after the copy.
+before and after the copy. On Windows the source and merged previews
+also reuse their own buffers. They release the previous Qt image on the
+GUI thread before loading the next snapshot.
 
 With temporal smoothing above one, detection boxes and landmarks keep a
 rolling history. A new frame without a face clears the history. A break
