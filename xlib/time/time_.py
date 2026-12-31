@@ -3,8 +3,6 @@ import time
 from collections import deque
 from datetime import datetime
 
-import numpy as np
-
 if platform.system() == 'Windows':
     from xlib.api.win32 import kernel32, wintypes
     _perf_freq = wintypes.LARGE_INTEGER()
@@ -64,7 +62,7 @@ class AverageMeasurer:
         measurements[self._n_sample] = t
         self._n_sample = (self._n_sample + 1) % self._samples
         self._ts = None
-        return max(0.001, np.mean(measurements))
+        return max(0.001, sum(measurements) / self._samples)
 
 class FPSCounter:
     def __init__(self, samples=120):

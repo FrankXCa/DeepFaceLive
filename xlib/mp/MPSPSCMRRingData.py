@@ -21,7 +21,10 @@ class MPSPSCMRRingData:
         self._table_size = table_size
         self._heap_size = heap_size = heap_size_mb*1024*1024
         self._write_lock = multiprocessing.Lock() if multi_producer else None
-        self._event = multiprocessing.Event()
+        # Only one consumer waits. Keep one pending wakeup even if several
+        # writes arrive before the next read. The IDs determine what's unread.
+        self._ready = multiprocessing.BoundedSemaphore(1)
+        self._ready.acquire()
 
         self._sizeof_uuid = 16
 
@@ -116,11 +119,12 @@ class MPSPSCMRRingData:
 
         if self._write_lock is not None:
             self._write_lock.release()
-            
-        self._event.set()
 
-    
-        
+        try:
+            self._ready.release()
+        except ValueError:
+            pass  # A wakeup is already pending.
+
     def get_by_id(self, id) -> Union[bytearray, None]:
         """
         get data by id
@@ -157,12 +161,9 @@ class MPSPSCMRRingData:
         read data incrementing read_id
         """
         if self._mv_ids[0] == self._mv_ids[1]:
-            if timeout == 0:
+            if timeout == 0 or not self._ready.acquire(timeout=timeout):
                 return None
-            if not self._event.wait(timeout):
-                return None
-            self._event.clear()
-                
+
         wid, rid = self._mv_ids[0], self._mv_ids[1]
         
         result = None
@@ -175,12 +176,3 @@ class MPSPSCMRRingData:
         if update_rid:
             self._mv_ids[1] = rid
         return result
-        
-    # def wait_for_read(self, timeout : float) -> bool:
-    #     """
-    #     returns True if ready to .read()
-    #     """
-    #     result = self._event.wait(timeout)
-    #     if result:
-    #         self._event.clear()
-    #     return result
