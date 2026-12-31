@@ -1,3 +1,4 @@
+import sys
 from enum import IntEnum
 from pathlib import Path
 from typing import List
@@ -375,7 +376,12 @@ class StreamOutputWorker(BackendWorker):
                 self.camera_progress.value = tick
 
         if state.is_showing_window:
-            cv2.waitKey(1)
+            # The input read already waits for work. Pump Win32 messages
+            # without adding a timer delay after every displayed frame.
+            if sys.platform == 'win32':
+                cv2.pollKey()
+            else:
+                cv2.waitKey(1)
 
 class Sheet:
     class Host(lib_csw.Sheet.Host):
