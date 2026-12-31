@@ -62,10 +62,23 @@ class DFMMerger:
         if revision != self.revision:
             self.plan = self.settings.get_by_id(revision)
             self.revision = revision
-        if self.plan is None or self.plan[0] != device or fsi.image_to_align_uni_mat is None:
+        if self.plan is None or self.plan[0] != device:
+            self.merger = None
+            return None
+        if fsi.image_to_align_uni_mat is None:
             return None
 
-        _, fmt, state = self.plan
+        _, fmt, state, path = self.plan
+        if self.merger is None:
+            from modelhub.torch.merger import TorchMerger
+            self.merger = TorchMerger(device)
+        try:
+            self.merger.set_occlusion(path)
+        except Exception:
+            # The file may have moved since selection. The ordinary
+            # worker still owns the loaded model for this revision.
+            self.plan = self.merger = None
+            return None
 
         def merge(source, face, celeb):
             frame = self._read_frame(bcd)
@@ -73,9 +86,6 @@ class DFMMerger:
             landmarks = bcd.get_image(fsi.face_align_lmrks_mask_name)
             if frame is None or aligned is None:
                 return
-            if self.merger is None:
-                from modelhub.torch.merger import TorchMerger
-                self.merger = TorchMerger(device)
             args = _merge_args(state, fsi, frame, aligned, source, landmarks, face, celeb, True)
             result = _torch_merge(self.merger, state, fmt, args)
             bcd.set_image(f'{bcd.get_frame_image_name()}_merged', result)
@@ -406,12 +416,14 @@ class FaceMergerWorker(BackendWorker):
         # a result for the current revision and an unmodified source frame.
         device = self.active_device or state.device
         fmt = self.bc_out.get_merged_format()
-        eligible = (not bcd.frame_adjusted and fmt != MergedFrameFormat.FLOAT32 and state.occlusion is None
+        eligible = (not bcd.frame_adjusted and fmt != MergedFrameFormat.FLOAT32
                     and isinstance(device, DeviceSpec) and device_family(device) == 'NVIDIA'
                     and self.torch_merger.device.type == 'cuda' and state.interpolation == 'bilinear')
         key = (device, fmt, vars(state).copy()) if eligible else None
         if key != self._last_settings:
-            self.merge_settings.write((device, fmt, state) if eligible else None)
+            mask = self.torch_merger.occlusion if eligible else None
+            path = mask.path if mask is not None else None
+            self.merge_settings.write((device, fmt, state, path) if eligible else None)
             self._last_settings = key
         return eligible and bcd.merge_revision == self.merge_settings.get_write_id()
 

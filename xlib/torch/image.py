@@ -169,7 +169,7 @@ def lab_to_bgr(lab):
     return torch.where(bgr > .0031308, 1.055*bgr.pow(1/2.4)-.055, bgr*12.92)
 
 
-def transfer_color(target, source, mask, *, opencv=False):
+def transfer_color(target, source, mask, *, opencv=False, visibility=None):
     if opencv:
         # The CPU reference uses OpenCV's quantized Lab lookup tables.
         # Even a small color difference can cross the final compression bin.
@@ -182,10 +182,22 @@ def transfer_color(target, source, mask, *, opencv=False):
         target, source = bgr_to_lab(target), bgr_to_lab(source)
     selected = mask >= .5
     # Both original paths include the zeroed pixels in the statistics.
-    def stats(image):
-        return torch.std_mean(image * selected, dim=(-2, -1), correction=0, keepdim=True)
-    std, mean = stats(target)
-    other_std, other_mean = stats(source)
+    def stats(image, region):
+        return torch.std_mean(image * region, dim=(-2, -1), correction=0, keepdim=True)
+    std, mean = stats(target, selected)
+    if visibility is None:
+        other_std, other_mean = stats(source, selected)
+    else:
+        # Only the camera crop contains the obstruction. Estimate its colors
+        # from visible pixels, retaining the original fraction of zero padding.
+        visible = selected & (visibility > 0)
+        other_std, other_mean = stats(source, visible)
+        def area(region):
+            return region.sum(dim=(-2, -1), dtype=source.dtype, keepdim=True)
+        ratio = area(selected) / area(visible).clamp_min(1)
+        # Both raw moments scale with the sampled area.
+        variance = ratio * (other_std.square() + (1 - ratio) * other_mean.square())
+        other_std, other_mean = variance.clamp_min(0).sqrt(), ratio * other_mean
     adjusted = (target - mean) * other_std / std.clamp_min(1e-8) + other_mean
     lab = torch.cat((adjusted[:1].clamp(0, 100), adjusted[1:].clamp(-127, 127)))
     return convert(lab, cv2.COLOR_LAB2BGR) if opencv else lab_to_bgr(lab)

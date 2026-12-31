@@ -7,6 +7,7 @@ import numpy as np
 import torch
 
 from xlib import appargs
+from xlib.math import Affine2DUniMat
 from xlib.torch import image as im
 from .graph import capture_cuda_graph
 from .session import torch_device
@@ -47,17 +48,28 @@ class TorchMerger:
 
     def _layers(self, state, resolution, aligned, source, landmarks, swapped, celeb, replay):
         device, cpu = self.device, self.opencv
+        placement = (state.face_x_offset, state.face_y_offset, state.face_scale) if self.occlusion else None
 
         def prepare(target, base, src, dst, points=None):
             _, mask = masks(state, resolution, src, dst, points, device, cpu)
             face = im.from_image(target, device)
+            visible = None
             if self.occlusion is not None:
                 base = im.upload(base, device)
+                visible = self.occlusion(base)
             if state.color_transfer == 'rct':
-                face = im.transfer_color(face, im.from_image(base, device), mask, opencv=cpu)
-            if self.occlusion is not None:
+                face = im.transfer_color(face, im.from_image(base, device), mask, opencv=cpu, visibility=visible)
+            if visible is not None:
+                if placement != (0., 0., 1.):
+                    # Undo the user's face placement on the visibility map.
+                    # The foreground object stays at its original position.
+                    x, y, scale = placement
+                    mat = Affine2DUniMat.identity().source_translated(-x, -y)
+                    mat = mat.source_scaled_around_center(scale, scale).invert()
+                    h, w = visible.shape[1:]
+                    visible = im.warp(visible, mat.to_exact_mat(w, h, w, h), (h, w), opencv=cpu)
                 # A narrow obstruction must survive the normal face-edge blur.
-                mask = torch.minimum(mask, self.occlusion(base))
+                mask = torch.minimum(mask, visible)
             return mask, face
 
         if not (replay and self._can_replay) or aligned is None or source is None or celeb is None:
@@ -68,7 +80,7 @@ class TorchMerger:
             images.append(landmarks)
         inputs = [im.upload(image, device) for image in images]
         key = (resolution, state.face_mask_source, state.face_mask_celeb, state.face_mask_lmrks,
-               state.face_mask_erode, state.face_mask_blur, state.color_transfer,
+               state.face_mask_erode, state.face_mask_blur, state.color_transfer, placement,
                tuple((x.shape, x.stride(), x.dtype) for x in inputs))
 
         # Wait for stable crop settings and retain only the most recent graph.
