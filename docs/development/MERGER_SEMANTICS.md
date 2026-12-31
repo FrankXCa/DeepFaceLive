@@ -15,6 +15,8 @@ the OpenCV path.
 3. Optional Reinhard transfer uses the aligned mask and per-channel Lab
    statistics, including the zeroed background. CUDA uses D65. CPU keeps
    OpenCV's Lab lookup tables to match quantization near color boundaries.
+   With [occlusion protection](#occlusion-protection), exclude hidden pixels
+   from the camera statistics and limit the softened mask before warping.
 4. Warp the mask with linear interpolation. Remove values below 1/255
    on CPU and at or below 1/255 on CUDA. Cap the mask at one. Warp the face
    with bilinear, bicubic or Lanczos4 interpolation. The bilinear path
@@ -24,6 +26,31 @@ the OpenCV path.
    `t = f*(1-m) + f*m*(1-o) + s*m*o`. Compress only when requested on
    the last face. Use `K = max(4, 127 - amount)` and
    `floor(t*K)/K + 2/K`. Preserve float32 values above one.
+
+## Occlusion protection
+
+The [optional model](../../modelhub/torch/occlusion.py) takes the original
+aligned crop for each swapped face. Occluder expects 256×256 RGB in NCHW
+layout and emits logits. Apply a sigmoid. XSeg 2 takes BGR in NHWC layout
+and emits probabilities. Resize the score to the aligned crop and compute
+`visibility = clamp((score - 0.2) / 0.6, 0, 1)`.
+
+For Reinhard transfer, keep the swapped face statistics unchanged. In the
+camera crop, sample only the selected pixels with positive visibility.
+Scale both raw moments by the ratio of selected to visible sample counts
+to preserve the original fraction of zero padding. Empty samples contribute
+zero. Use the resulting mean and standard deviation for the transfer.
+
+Undo any user offset and scale on the visibility map to keep the object
+in place. Take the minimum of the softened face mask and this map. Applying
+the limit after blur keeps the blur from filling narrow occlusions.
+
+The ordinary merger and the single-face DFM shortcut use the same logic.
+Changing the selection invalidates the captured graph. Graph replay uses
+the current crop, with no mask history across frames or faces. **Off**
+loads no extra model and keeps the original color statistics and mask.
+
+## Merger comparisons
 
 The [merger matrix command](TESTING.md#stage-comparisons) compares complete merged frames
 on two independently sourced DFM crops. A full run crosses all eight mask

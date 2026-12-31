@@ -13,7 +13,9 @@ and the original OpenCV and OpenCL choices. ONNX Runtime is optional.
 The [launcher](INSTALLATION.md#startup-settings) applies the selected
 device to the detector, marker, DFM, InsightFace, animator and merger.
 Device choices can still be changed in individual panels. OpenCV LBF
-stays on CPU. Torch uses FP32, including IEEE convolution and matrix multiplication on CUDA.
+stays on CPU. The face swap networks use FP32, including IEEE convolution
+and matrix multiplication on CUDA. The optional [occlusion masks](#occlusion-masks)
+use separate precision settings.
 
 ## Windows
 
@@ -119,6 +121,34 @@ runs did not import the ONNX parser. DFM processed 12/12 frames each on
 CPU and CUDA. InsightFace and the separate LIA route each processed
 12/12 frames on CUDA.
 
+## Occlusion masks
+
+With [Occlusion](guides/STREAMING.md#keep-hands-and-objects-visible) **Off**,
+the DFM outputs and merged frames matched the previous merger on Torch CPU
+and CUDA on Windows and Linux under WSL 2. The checks covered a trained
+single-input DFM and synthetic single-input and morph graphs, with one
+and two passes. Both occlusion masks also ran with Insight.
+
+In 1080p camera replays at a target of 60 FPS, every frame admitted to
+the pipeline ran through the detector once. The checks covered normal
+and low-latency input, window output and local FFmpeg encoding. Both masks
+added processing time. Under load, the source could miss frames before
+admission, so these checks do not establish sustained 60 FPS.
+
+Occluder left less swap weight on simulated props and glasses frames in
+the held-out clips. XSeg 2 left less of the hand exposed to swapping in
+a separate check against hand annotations. These tests used different
+inputs and metrics. Neither model protected every object. Replaying the
+same aligned crops in reverse order reproduced the same masks on CUDA.
+
+Both mask networks use FP32 on CPU and on the HIP path.
+On NVIDIA, Occluder uses FP16 and XSeg 2 uses mixed precision. Accumulating
+the XSeg normalization in FP32 avoids overflow when squaring activations.
+Against the FP32 reference, fewer than 0.02% of XSeg 2 pixels changed
+sides of the 0.5 threshold across 1,715 crops. The
+[merger](development/MERGER_SEMANTICS.md#occlusion-protection) uses the
+continuous score. No physical AMD GPU was available for testing.
+
 ## Performance decisions
 
 The profiler times the workers sequentially and measures tensor copies and
@@ -145,7 +175,7 @@ a grid.
   unsupported capture warns once and returns to regular Torch execution.
   Capture takes time and retains buffers, so test it with the intended model.
 - Reusing input buffers, pinned input, packed outputs and batching did not
-  show a consistent advantage. Running inference in FP16 produced non-finite
+  show a consistent advantage. Running DFM inference in FP16 produced non-finite
   values. [FP16 exports](MODEL_COMPATIBILITY.md#amp-morph-control) still
   work because the application runs them in FP32. BF16 and some
   mixed-precision variants failed the two-pass mask checks.

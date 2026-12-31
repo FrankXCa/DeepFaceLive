@@ -21,6 +21,38 @@ so some labels may differ.
 For a call, continue to [OBS Virtual Camera](VIDEO_CALLS.md#send-video-to-your-call).
 For a live stream or recording, check the audio timing below.
 
+## Keep hands and objects visible
+
+**Face merger → Occlusion** limits a DFM or Insight swap to the parts of the
+face that appear visible in the current frame. It starts **Off**. Try this
+with a sample video before going live.
+
+1. Select a **Torch** device in **Face merger**. If the control is missing,
+   restart with **Disable Torch** unchecked.
+2. Click the eye button beside **Occlusion** to open
+   `userdata/occlusion_models/`. Pick one model below and download its file
+   into that folder. Keep the exact filename, including lowercase letters.
+3. Select the matching option under **Occlusion**. Check **Merged frame**
+   as an object enters and leaves the face. The app saves your selection.
+
+| Option | File | When to try it |
+| --- | --- | --- |
+| **Off** | None | Use the original merge or save processing time. |
+| **Occluder** | [`occluder.onnx`](https://huggingface.co/OwlMaster/AllFilesRope/blob/d783e61585b3d83a85c91ca8a3b299e8ade94d72/occluder.onnx) | Start here for microphones, props and glasses frames. |
+| **XSeg 2** | [`xseg_2.onnx`](https://huggingface.co/facefusion/models-3.1.0/blob/c9e3a503d8e84e91c5cd89ee2d510fe5e793e570/xseg_2.onnx) | Try this if fingers still disappear over your face. |
+
+DeepFaceLive does not bundle or download either model. Check the model terms
+before use. If a file fails to load, the control returns to **Off**. Check
+the filename and make sure the download finished, then select the option
+again. The ONNX parser reads the file and PyTorch runs the model.
+
+The model runs once per swapped face. Watch the frame rate, especially
+with several faces. Thin eyeglass frames, transparent objects and fingers
+touching skin can still cause errors. Changing light can also hide parts
+of a clear face. Choose **Off** to restore the original blend.
+The mask cannot recover a missed detection.
+See the [validation notes](../VALIDATION.md#occlusion-masks).
+
 ## Reduce camera latency
 
 Start with **Stream output → Target delay** at **0 ms**. New camera profiles

@@ -42,6 +42,7 @@ they are available. You can also supply a trusted local file.
 | File | Default folder |
 | --- | --- |
 | DFM model | `userdata/dfm_models/` |
+| Optional [occlusion model](guides/STREAMING.md#keep-hands-and-objects-visible) | `userdata/occlusion_models/` |
 | JPG or PNG for Insight or Face animator | `userdata/animatables/` |
 | Bundled sample videos | `userdata/samples/` |
 
@@ -57,6 +58,13 @@ check detection and alignment before changing the mask. Match the alignment
 resolution to the model. If **Swapped face** looks sharp but the blend is
 visible in **Merged frame**, adjust mask erosion, blur and color transfer
 one at a time.
+
+### Why does the swap cover my hand or microphone?
+
+If the object is visible in **Aligned face** but the swap covers it in
+**Merged frame**, try [Face merger → Occlusion](guides/STREAMING.md#keep-hands-and-objects-visible).
+Compare the result with **Off** as the object moves in and out of view.
+If **Face detector** loses the face, the merger has no new crop to mask.
 
 ### Why is the Morph factor slider unavailable?
 

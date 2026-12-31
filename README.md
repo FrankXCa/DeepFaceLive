@@ -85,6 +85,10 @@ and 57 example clips from iperov’s DeepFaceLive.
    - **Trained model** — Leave **Face swap (DFM)** on and select your model.
 3. Play the video and check **Merged frame**.
 
+If the swap paints over a hand or microphone, try
+[**Face merger → Occlusion**](docs/guides/STREAMING.md#keep-hands-and-objects-visible).
+This optional PyTorch setting works with DFM and Insight. It starts **Off**.
+
 ### Animate a portrait
 
 Turn off both face swap modules, enable **Face animator** and choose a
@@ -163,6 +167,7 @@ window opens for the first time, you'll find these folders inside it.
 | --- | --- |
 | `animatables/` | Bundled portraits and your own JPG or PNG files for **Face swap (Insight)** and **Face animator**. |
 | `dfm_models/` | Your trained `.dfm` models for **Face swap (DFM)**. This folder starts empty. |
+| `occlusion_models/` | Optional [Occluder or XSeg 2 weights](docs/guides/STREAMING.md#keep-hands-and-objects-visible) for **Face merger**. This folder starts empty. |
 | `samples/` | Example videos and the `photos/` image sequence for **File source**. |
 | `output_sequence/` | An empty folder you can select under **Stream output → Save sequence** to save individual frames. |
 | `settings/` | Application preferences (`app.dat`) and processing settings (`states.dat`), saved automatically. |

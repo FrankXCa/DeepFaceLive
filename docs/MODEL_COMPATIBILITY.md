@@ -13,6 +13,7 @@ For a photo-based swap or portrait animation, put a JPG or PNG in
 | SAEHD | Open supported single-input DFM exports directly. |
 | AMP | Use the [Morph factor slider](#amp-morph-control) with exports from the original TensorFlow or PyTorch version of DeepFaceLab. |
 | Bundled networks | Assemble the split files during [installation](INSTALLATION.md). PyTorch uses the existing CenterFace and S3FD weights and imports the other neural networks from ONNX. |
+| Optional occlusion masks | [Occluder and XSeg 2](guides/STREAMING.md#keep-hands-and-objects-visible) run on the Torch merger device for DFM and Insight swaps. Use the listed exports with the ONNX parser installed. |
 
 The [launcher](INSTALLATION.md#startup-settings) selects PyTorch by default.
 Support depends on the operations in each exported model. If an import fails,
