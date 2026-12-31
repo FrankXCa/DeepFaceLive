@@ -1,6 +1,7 @@
 import cv2
 import numexpr as ne
 import numpy as np
+from localization import L
 from modelhub.runtime import DeviceSpec, device_family, torch_devices
 from xlib import appargs
 from xlib import avecl as lib_cl
@@ -85,12 +86,12 @@ class DFMMerger:
 
 class FaceMerger(BackendHost):
 
-    def __init__(self, weak_heap : BackendWeakHeap, reemit_frame_signal : BackendSignal, bc_in : BackendConnection, bc_out  : BackendConnection, backend_db : BackendDB = None, *, merge_settings=None):
+    def __init__(self, weak_heap : BackendWeakHeap, reemit_frame_signal : BackendSignal, bc_in : BackendConnection, bc_out  : BackendConnection, backend_db : BackendDB = None, *, merge_settings=None, occlusion_models_path=None):
         super().__init__(backend_db=backend_db,
                          sheet_cls=Sheet,
                          worker_cls=FaceMergerWorker,
                          worker_state_cls=WorkerState,
-                         worker_start_args=[weak_heap, reemit_frame_signal, bc_in, bc_out, merge_settings] )
+                         worker_start_args=[weak_heap, reemit_frame_signal, bc_in, bc_out, merge_settings, occlusion_models_path])
 
     def get_control_sheet(self) -> 'Sheet.Host': return super().get_control_sheet()
 
@@ -100,13 +101,14 @@ class FaceMergerWorker(BackendWorker):
     def get_state(self) -> 'WorkerState': return super().get_state()
     def get_control_sheet(self) -> 'Sheet.Worker': return super().get_control_sheet()
 
-    def on_start(self, weak_heap : BackendWeakHeap, reemit_frame_signal : BackendSignal, bc_in : BackendConnection, bc_out : BackendConnection, merge_settings=None):
+    def on_start(self, weak_heap : BackendWeakHeap, reemit_frame_signal : BackendSignal, bc_in : BackendConnection, bc_out : BackendConnection, merge_settings=None, occlusion_models_path=None):
         self.weak_heap = weak_heap
         self.reemit_frame_signal = reemit_frame_signal
         self.bc_in = bc_in
         self.bc_out = bc_out
         self.out_merged_frame = None
         self.merge_settings = merge_settings
+        self.occlusion_models_path = occlusion_models_path
         self._last_settings = None
         if merge_settings is not None:
             merge_settings.write(None)
@@ -139,6 +141,11 @@ class FaceMergerWorker(BackendWorker):
             if isinstance(device, DeviceSpec):
                 from modelhub.torch.merger import TorchMerger
                 self.torch_merger = TorchMerger(device)
+                if self.occlusion_models_path is not None:
+                    cs.occlusion.call_on_selected(self.on_cs_occlusion)
+                    cs.occlusion.enable()
+                    cs.occlusion.set_choices(['occluder.onnx'], ['Occluder'], none_choice_name='@QFaceMerger.off')
+                    cs.occlusion.select(state.occlusion)
             elif device != 'CPU':
                 dev = lib_cl.get_device(device)
                 dev.set_target_memory_usage(mb=512)
@@ -230,6 +237,20 @@ class FaceMergerWorker(BackendWorker):
     def on_cs_face_mask_lmrks(self, face_mask_lmrks):
         state, cs = self.get_state(), self.get_control_sheet()
         state.face_mask_lmrks = face_mask_lmrks
+        self.save_state()
+        self.reemit_frame_signal.send()
+
+    def on_cs_occlusion(self, idx, name):
+        state, cs = self.get_state(), self.get_control_sheet()
+        try:
+            self.torch_merger.set_occlusion(self.occlusion_models_path / name if name else None)
+        except Exception:
+            # A missing or invalid optional model must leave the live merger usable.
+            cs.occlusion.unselect()
+            cs.occlusion_error.set_error(L('@QFaceMerger.occlusion_error').format(name))
+            return
+        cs.occlusion_error.set_error(None)
+        state.occlusion = name
         self.save_state()
         self.reemit_frame_signal.send()
 
@@ -385,7 +406,7 @@ class FaceMergerWorker(BackendWorker):
         # a result for the current revision and an unmodified source frame.
         device = self.active_device or state.device
         fmt = self.bc_out.get_merged_format()
-        eligible = (not bcd.frame_adjusted and fmt != MergedFrameFormat.FLOAT32
+        eligible = (not bcd.frame_adjusted and fmt != MergedFrameFormat.FLOAT32 and state.occlusion is None
                     and isinstance(device, DeviceSpec) and device_family(device) == 'NVIDIA'
                     and self.torch_merger.device.type == 'cuda' and state.interpolation == 'bilinear')
         key = (device, fmt, vars(state).copy()) if eligible else None
@@ -473,6 +494,8 @@ class Sheet:
             self.face_mask_source = lib_csw.Flag.Client()
             self.face_mask_celeb = lib_csw.Flag.Client()
             self.face_mask_lmrks = lib_csw.Flag.Client()
+            self.occlusion = lib_csw.DynamicSingleSwitch.Client()
+            self.occlusion_error = lib_csw.Error.Client()
 
             self.face_mask_x_offset = lib_csw.Number.Client()
             self.face_mask_y_offset = lib_csw.Number.Client()
@@ -494,6 +517,8 @@ class Sheet:
             self.face_mask_source = lib_csw.Flag.Host()
             self.face_mask_celeb = lib_csw.Flag.Host()
             self.face_mask_lmrks = lib_csw.Flag.Host()
+            self.occlusion = lib_csw.DynamicSingleSwitch.Host()
+            self.occlusion_error = lib_csw.Error.Host()
 
             self.face_mask_erode = lib_csw.Number.Host()
             self.face_mask_blur = lib_csw.Number.Host()
@@ -512,6 +537,7 @@ class WorkerState(BackendWorkerState):
     face_mask_source : bool = None
     face_mask_celeb : bool = None
     face_mask_lmrks : bool = None
+    occlusion : str = None
 
     face_mask_erode : int = None
     face_mask_blur : int = None

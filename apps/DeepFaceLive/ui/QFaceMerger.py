@@ -1,17 +1,19 @@
 from localization import L
+from resources.gfx import QXImageDB
 from xlib import qt as qtx
 
 from .widgets.QBackendPanel import QBackendPanel
 from .widgets.QCheckBoxCSWFlag import QCheckBoxCSWFlag
 from .widgets.QComboBoxCSWDynamicSingleSwitch import \
     QComboBoxCSWDynamicSingleSwitch
+from .widgets.QErrorCSWError import QErrorCSWError
 from .widgets.QLabelPopupInfo import QLabelPopupInfo
 from .widgets.QSliderCSWNumber import QSliderCSWNumber
 from .widgets.QSpinBoxCSWNumber import QSpinBoxCSWNumber
 
 
 class QFaceMerger(QBackendPanel):
-    def __init__(self, backend):
+    def __init__(self, backend, occlusion_models_path):
         cs = backend.get_control_sheet()
 
         q_device_label = QLabelPopupInfo(label=L('@common.device'), popup_info_text=L('@common.help.device'))
@@ -33,6 +35,12 @@ class QFaceMerger(QBackendPanel):
         q_face_mask_celeb        = QCheckBoxCSWFlag(cs.face_mask_celeb, reflect_state_widgets=[q_face_mask_celeb_label, q_face_mask_source_label])
         q_face_mask_lmrks_label  = QLabelPopupInfo(label='LMRKS')
         q_face_mask_lmrks        = QCheckBoxCSWFlag(cs.face_mask_lmrks, reflect_state_widgets=[q_face_mask_lmrks_label, q_face_mask_source_label])
+
+        q_occlusion_label = QLabelPopupInfo(label=L('@QFaceMerger.occlusion'), popup_info_text=L('@QFaceMerger.help.occlusion'))
+        folder = qtx.QUrl.fromLocalFile(str(occlusion_models_path))
+        q_folder = qtx.QXPushButton(image=QXImageDB.eye_outline('light gray'), fixed_size=(24, 22),
+                                   tooltip_text=str(occlusion_models_path), released=lambda: qtx.QDesktopServices.openUrl(folder))
+        q_occlusion = QComboBoxCSWDynamicSingleSwitch(cs.occlusion, reflect_state_widgets=[q_occlusion_label, q_folder])
 
         q_face_mask_erode_label = QLabelPopupInfo(label=L('@QFaceMerger.face_mask_erode') )
         q_face_mask_erode       = QSpinBoxCSWNumber(cs.face_mask_erode, reflect_state_widgets=[q_face_mask_erode_label])
@@ -67,6 +75,11 @@ class QFaceMerger(QBackendPanel):
         grid_l.addLayout( qtx.QXHBoxLayout([q_face_mask_source, q_face_mask_source_label, 5,
                                             q_face_mask_celeb, q_face_mask_celeb_label, 5,
                                             q_face_mask_lmrks, q_face_mask_lmrks_label]), row, 1, alignment=qtx.AlignLeft )
+        row += 1
+        grid_l.addWidget(q_occlusion_label, row, 0, alignment=qtx.AlignRight | qtx.AlignVCenter)
+        grid_l.addLayout(qtx.QXHBoxLayout([q_occlusion, 2, q_folder]), row, 1)
+        row += 1
+        grid_l.addWidget(QErrorCSWError(cs.occlusion_error), row, 0, 1, 2)
         row += 1
         grid_l.addLayout(qtx.QXVBoxLayout([q_face_mask_erode_label,q_face_mask_blur_label]), row, 0, alignment=qtx.AlignRight | qtx.AlignVCenter)
         grid_l.addLayout(qtx.QXHBoxLayout([q_face_mask_erode,q_face_mask_blur], spacing=3), row, 1, alignment=qtx.AlignLeft )

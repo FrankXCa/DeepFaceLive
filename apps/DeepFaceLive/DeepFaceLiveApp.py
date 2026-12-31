@@ -35,6 +35,9 @@ class QLiveSwap(qtx.QXWidget):
         dfm_models_path = userdata_path / 'dfm_models'
         dfm_models_path.mkdir(parents=True, exist_ok=True)
 
+        occlusion_models_path = userdata_path / 'occlusion_models'
+        occlusion_models_path.mkdir(parents=True, exist_ok=True)
+
         animatables_path = userdata_path / 'animatables'
         animatables_path.mkdir(parents=True, exist_ok=True)
 
@@ -64,7 +67,8 @@ class QLiveSwap(qtx.QXWidget):
         face_swap_insight  = self.face_swap_insight  = backend.FaceSwapInsight (weak_heap=backend_weak_heap, reemit_frame_signal=reemit_frame_signal, bc_in=face_aligner_bc_out, bc_out=face_swapper_bc_out, faces_path=animatables_path, backend_db=backend_db )
         face_swap_dfm   = self.face_swap_dfm   = backend.FaceSwapDFM  (weak_heap=backend_weak_heap, reemit_frame_signal=reemit_frame_signal, bc_in=face_aligner_bc_out, bc_out=face_swapper_bc_out, dfm_models_path=dfm_models_path, backend_db=backend_db, merge_settings=merge_settings )
         frame_adjuster = self.frame_adjuster = backend.FrameAdjuster(weak_heap=backend_weak_heap, reemit_frame_signal=reemit_frame_signal, bc_in=face_swapper_bc_out, bc_out=frame_adjuster_bc_out, backend_db=backend_db )
-        face_merger    = self.face_merger    = backend.FaceMerger   (weak_heap=backend_weak_heap, reemit_frame_signal=reemit_frame_signal, bc_in=frame_adjuster_bc_out, bc_out=face_merger_bc_out, backend_db=backend_db, merge_settings=merge_settings )
+        face_merger    = self.face_merger    = backend.FaceMerger   (weak_heap=backend_weak_heap, reemit_frame_signal=reemit_frame_signal, bc_in=frame_adjuster_bc_out, bc_out=face_merger_bc_out, backend_db=backend_db,
+                                                                     merge_settings=merge_settings, occlusion_models_path=occlusion_models_path)
         stream_output  = self.stream_output  = backend.StreamOutput (weak_heap=backend_weak_heap, reemit_frame_signal=reemit_frame_signal, bc_in=face_merger_bc_out, save_default_path=userdata_path, backend_db=backend_db,
                                                                    camera_progress=camera_source.frame_progress)
 
@@ -79,7 +83,7 @@ class QLiveSwap(qtx.QXWidget):
         self.q_face_swap_insight = QFaceSwapInsight(self.face_swap_insight, faces_path=animatables_path)
         self.q_face_swap_dfm  = QFaceSwapDFM(self.face_swap_dfm, dfm_models_path=dfm_models_path)
         self.q_frame_adjuster = QFrameAdjuster(self.frame_adjuster)
-        self.q_face_merger    = QFaceMerger(self.face_merger)
+        self.q_face_merger    = QFaceMerger(self.face_merger, occlusion_models_path)
         self.q_stream_output  = QStreamOutput(self.stream_output)
 
         self.q_ds_frame_viewer = QBCFrameViewer(backend_weak_heap, multi_sources_bc_out)

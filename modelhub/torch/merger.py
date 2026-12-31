@@ -35,6 +35,15 @@ class TorchMerger:
                             and appargs.get_arg_str('DFL_DEVICE') == 'NVIDIA'
                             and appargs.get_arg_bool('DFM_CUDA_GRAPH'))
         self._previous = self._graph_key = self._graph = None
+        self.occlusion = None
+
+    def set_occlusion(self, path):
+        if path == (self.occlusion.path if self.occlusion is not None else None):
+            return
+        from .occlusion import OcclusionMask
+        # Replay retains the chosen network and its weights.
+        self._previous = self._graph_key = self._graph = None
+        self.occlusion = OcclusionMask(path, self.device) if path else None
 
     def _layers(self, state, resolution, aligned, source, landmarks, swapped, celeb, replay):
         device, cpu = self.device, self.opencv
@@ -42,8 +51,13 @@ class TorchMerger:
         def prepare(target, base, src, dst, points=None):
             _, mask = masks(state, resolution, src, dst, points, device, cpu)
             face = im.from_image(target, device)
+            if self.occlusion is not None:
+                base = im.upload(base, device)
             if state.color_transfer == 'rct':
                 face = im.transfer_color(face, im.from_image(base, device), mask, opencv=cpu)
+            if self.occlusion is not None:
+                # A narrow obstruction must survive the normal face-edge blur.
+                mask = torch.minimum(mask, self.occlusion(base))
             return mask, face
 
         if not (replay and self._can_replay) or aligned is None or source is None or celeb is None:

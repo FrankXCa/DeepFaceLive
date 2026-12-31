@@ -1141,6 +1141,42 @@ class Localization:
                 'ja-JP' : 'フェイスマスクのタイプ',
                 'de-DE' : 'Gesichtsmaskentyp'},
 
+    'QFaceMerger.occlusion':{
+                'en-US' : 'Occlusion',
+                'ru-RU' : 'Перекрытия',
+                'zh-CN' : '遮挡保护',
+                'es-ES' : 'Oclusión',
+                'it-IT' : 'Occlusione',
+                'ja-JP' : '遮蔽保護',
+                'de-DE' : 'Verdeckung'},
+
+    'QFaceMerger.off':{
+                'en-US' : 'Off',
+                'ru-RU' : 'Выкл.',
+                'zh-CN' : '关闭',
+                'es-ES' : 'Desactivado',
+                'it-IT' : 'Disattivato',
+                'ja-JP' : 'オフ',
+                'de-DE' : 'Aus'},
+
+    'QFaceMerger.help.occlusion':{
+                'en-US' : 'Keep objects in front of the face visible. Use the folder button to add occluder.onnx.',
+                'ru-RU' : 'Сохраняет объекты перед лицом. Нажмите кнопку папки и добавьте occluder.onnx.',
+                'zh-CN' : '保留遮挡面部的物体。点击文件夹按钮并放入 occluder.onnx。',
+                'es-ES' : 'Conserva los objetos que tapan la cara. Usa el botón de carpeta para añadir occluder.onnx.',
+                'it-IT' : 'Mantiene visibili gli oggetti davanti al viso. Usa il pulsante della cartella per aggiungere occluder.onnx.',
+                'ja-JP' : '顔の手前にある物体を残します。フォルダーを開いて occluder.onnx を追加してください。',
+                'de-DE' : 'Erhält Objekte vor dem Gesicht. Über die Ordnerschaltfläche lässt sich occluder.onnx hinzufügen.'},
+
+    'QFaceMerger.occlusion_error':{
+                'en-US' : 'Could not load {}. Check the model folder and select it again.',
+                'ru-RU' : 'Не удалось загрузить {}. Проверьте папку моделей и выберите модель ещё раз.',
+                'zh-CN' : '无法加载 {}。请检查模型文件夹后重新选择。',
+                'es-ES' : 'No se pudo cargar {}. Revisa la carpeta de modelos y vuelve a seleccionarlo.',
+                'it-IT' : 'Impossibile caricare {}. Controlla la cartella dei modelli e riprova.',
+                'ja-JP' : '{} を読み込めません。モデルフォルダーを確認し、選び直してください。',
+                'de-DE' : '{} konnte nicht geladen werden. Modellordner prüfen und Modell erneut auswählen.'},
+
     'QFaceMerger.face_mask_erode':{
                 'en-US' : 'Face mask erode',
                 'ru-RU' : 'Укорочение маски',
