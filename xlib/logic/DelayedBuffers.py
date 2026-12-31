@@ -37,6 +37,16 @@ class DelayedBuffers:
     def set_target_delay(self, target_delay_sec: float):
         self._target_delay = target_delay_sec
 
+    def get_read_timeout(self, timeout: float) -> float:
+        """Shorten the input wait when a buffered frame is nearly due."""
+        if not self._buffers or self._target_delay == 0:
+            return timeout
+        remaining = self._buffers[0][0] + self._target_delay - datetime.now().timestamp()
+        if remaining <= 0:
+            return 0.0
+        # Windows can round a sub-millisecond semaphore wait down to a poll.
+        return min(timeout, max(0.001, remaining))
+
     def process(self) -> 'DelayedBuffers.ProcessResult':
         result = DelayedBuffers.ProcessResult()
         buffers = self._buffers

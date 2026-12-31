@@ -271,7 +271,7 @@ class StreamOutputWorker(BackendWorker):
     def on_tick(self):
         cs, state = self.get_control_sheet(), self.get_state()
 
-        bcd = self.bc_in.read(timeout=0.005)
+        bcd = self.bc_in.read(timeout=self.buffered_frames.get_read_timeout(0.005))
         if bcd is not None:
             bcd.assign_weak_heap(self.weak_heap)
             cs.avg_fps.set_number( self.fps_counter.step() )
