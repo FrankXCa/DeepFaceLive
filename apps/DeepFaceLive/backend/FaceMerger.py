@@ -154,7 +154,8 @@ class FaceMergerWorker(BackendWorker):
                 if self.occlusion_models_path is not None:
                     cs.occlusion.call_on_selected(self.on_cs_occlusion)
                     cs.occlusion.enable()
-                    cs.occlusion.set_choices(['occluder.onnx'], ['Occluder'], none_choice_name='@QFaceMerger.off')
+                    cs.occlusion.set_choices(['occluder.onnx', 'xseg_2.onnx'], ['Occluder', 'XSeg 2'],
+                                             none_choice_name='@QFaceMerger.off')
                     cs.occlusion.select(state.occlusion)
             elif device != 'CPU':
                 dev = lib_cl.get_device(device)

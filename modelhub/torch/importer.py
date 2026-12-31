@@ -97,26 +97,35 @@ class _Builder:
             return emit(op.lower(), *args)
         if op == 'Div':
             return emit('div', *args, rounding_mode=None if x.is_floating_point() else 'trunc')
+        if op == 'Max':
+            for other in rest:
+                x = emit('maximum', x, other)
+            return x
         if op == 'LeakyRelu':
             return emit('leaky_relu', x, negative_slope=a('alpha', .01))
         if op == 'PRelu':
             return emit('prelu', x, rest[0].flatten())
         if op in ('Conv', 'ConvTranspose'):
             top, left, bottom, right = a('pads', [0]*4)
-            if (top, left) != (bottom, right):
-                if op == 'ConvTranspose':
-                    raise ValueError('Asymmetric transposed convolution')
+            asymmetric = (top, left) != (bottom, right)
+            if asymmetric and op == 'Conv':
                 x = emit('pad', x, pad=(left, right, top, bottom))
-                top = left = 0
-            params = dict(stride=tuple(a('strides', [1, 1])), padding=(top, left),
+            params = dict(stride=tuple(a('strides', [1, 1])), padding=(0, 0) if asymmetric else (top, left),
                           dilation=tuple(a('dilations', [1, 1])), groups=a('group', 1))
             if op == 'ConvTranspose':
-                return emit('conv_transpose2d', x, *rest,
-                            output_padding=tuple(a('output_padding', [0, 0])), **params)
+                result = emit('conv_transpose2d', x, *rest,
+                              output_padding=tuple(a('output_padding', [0, 0])), **params)
+                if asymmetric:
+                    # A transposed convolution removes padding from the output.
+                    h, w = result.shape[-2:]
+                    result = emit('slice', result, spans=((2, top, h-bottom, 1), (3, left, w-right, 1)))
+                return result
             return emit('conv2d', x, *rest, **params)
         if op == 'BatchNormalization':
             weight, bias, mean, var = rest
             return emit('batch_norm', x, mean, var, weight, bias, eps=a('epsilon', 1e-5))
+        if op == 'GlobalAveragePool':
+            return emit('mean', x, dim=tuple(range(2, x.ndim)), keepdim=True)
         if op == 'MaxPool':
             return emit('max_pool2d', x, kernel_size=tuple(attrs['kernel_shape']),
                         stride=tuple(a('strides', [1, 1])), padding=tuple(a('pads', [0]*4)[:2]),

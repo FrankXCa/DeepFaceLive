@@ -50,6 +50,7 @@ OPS = {
     'sqrt': torch.sqrt, 'reciprocal': torch.reciprocal, 'pow': torch.pow,
     'matmul': torch.matmul, 'neg': torch.neg,
     'floor': torch.floor, 'less': torch.lt, 'equal': torch.eq, 'where': torch.where,
+    'maximum': torch.maximum,
     'relu': torch.relu, 'tanh': torch.tanh, 'sigmoid': torch.sigmoid,
     'leaky_relu': F.leaky_relu, 'prelu': F.prelu, 'linear': F.linear,
     'conv2d': F.conv2d, 'conv_transpose2d': F.conv_transpose2d,

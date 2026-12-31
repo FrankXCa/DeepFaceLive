@@ -1160,13 +1160,13 @@ class Localization:
                 'de-DE' : 'Aus'},
 
     'QFaceMerger.help.occlusion':{
-                'en-US' : 'Keep objects in front of the face visible. Use the folder button to add occluder.onnx.',
-                'ru-RU' : 'Сохраняет объекты перед лицом. Нажмите кнопку папки и добавьте occluder.onnx.',
-                'zh-CN' : '保留遮挡面部的物体。点击文件夹按钮并放入 occluder.onnx。',
-                'es-ES' : 'Conserva los objetos que tapan la cara. Usa el botón de carpeta para añadir occluder.onnx.',
-                'it-IT' : 'Mantiene visibili gli oggetti davanti al viso. Usa il pulsante della cartella per aggiungere occluder.onnx.',
-                'ja-JP' : '顔の手前にある物体を残します。フォルダーを開いて occluder.onnx を追加してください。',
-                'de-DE' : 'Erhält Objekte vor dem Gesicht. Über die Ordnerschaltfläche lässt sich occluder.onnx hinzufügen.'},
+                'en-US' : 'Keep objects in front of the face visible. Open the folder to add occluder.onnx or xseg_2.onnx. Try XSeg 2 for hands.',
+                'ru-RU' : 'Сохраняет объекты перед лицом. Откройте папку и добавьте occluder.onnx или xseg_2.onnx. Для рук попробуйте XSeg 2.',
+                'zh-CN' : '保留遮挡面部的物体。打开文件夹，放入 occluder.onnx 或 xseg_2.onnx。手部遮挡可尝试 XSeg 2。',
+                'es-ES' : 'Conserva los objetos que tapan la cara. Abre la carpeta y añade occluder.onnx o xseg_2.onnx. Prueba XSeg 2 para las manos.',
+                'it-IT' : 'Mantiene visibili gli oggetti davanti al viso. Apri la cartella e aggiungi occluder.onnx o xseg_2.onnx. Per le mani prova XSeg 2.',
+                'ja-JP' : '顔の手前にある物体を残します。フォルダーに occluder.onnx または xseg_2.onnx を追加してください。手には XSeg 2 をお試しください。',
+                'de-DE' : 'Erhält Objekte vor dem Gesicht. Öffne den Ordner und füge occluder.onnx oder xseg_2.onnx hinzu. Probiere XSeg 2 für Hände.'},
 
     'QFaceMerger.occlusion_error':{
                 'en-US' : 'Could not load {}. Check the model folder and select it again.',
