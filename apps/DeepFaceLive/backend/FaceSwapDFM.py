@@ -1,7 +1,12 @@
+from importlib.util import find_spec
 from pathlib import Path
+import sys
+import time
 from typing import Dict
+import warnings
 
 import numpy as np
+from localization import L
 from modelhub import DFLive
 from xlib import os as lib_os
 from xlib.image.ImageProcessor import ImageProcessor
@@ -31,6 +36,9 @@ class FaceSwapDFM(BackendHost):
 
 class FaceSwapDFMWorker(BackendWorker):
     inline_merger = None
+    _engines = ('PyTorch', 'TensorRT FP32')
+    _installer = 'tools/install_tensorrt.bat' if sys.platform == 'win32' else 'requirements-tensorrt.txt'
+    _engine_job = None
 
     def get_state(self) -> 'WorkerState': return super().get_state()
     def get_control_sheet(self) -> 'Sheet.Worker': return super().get_control_sheet()
@@ -88,6 +96,64 @@ class FaceSwapDFMWorker(BackendWorker):
             state.model = model
             self.save_state()
             self.restart()
+
+    def on_cs_engine(self, idx, engine):
+        if idx is None or self._engine_job is not None:
+            return
+        state, cs = self.get_state(), self.get_control_sheet()
+        if idx == 0:
+            if state.model_state.use_tensorrt:
+                state.model_state.use_tensorrt = False
+                self.save_state()
+                self.restart()
+            return
+
+        from concurrent.futures import ThreadPoolExecutor
+        from threading import Event
+
+        # Keep processing stop requests during a first build. Do not pass
+        # unswapped frames downstream while the model is being prepared.
+        self._cancel = Event()
+        self._builder = ThreadPoolExecutor(max_workers=1)
+        self._engine_job = self._builder.submit(self.dfm_model.enable_tensorrt, self._cancel)
+        cs.model_dl_error.set_error(None)
+        cs.device.freeze()
+        cs.model.freeze()
+        cs.engine.freeze()
+        cs.engine.set_choices(['@FaceSwapDFM.preparing'])
+        cs.engine.select(0)
+
+    def _finish_engine(self):
+        from torch import AcceleratorError
+        state, cs = self.get_state(), self.get_control_sheet()
+        self._builder.shutdown()
+        try:
+            self._engine_job.result()
+            state.model_state.use_tensorrt = True
+        except AcceleratorError:
+            raise
+        except (ImportError, OSError, ValueError, RuntimeError, TypeError, KeyError, MemoryError) as error:
+            warnings.warn(f'TensorRT setup failed: {error}', RuntimeWarning)
+            state.model_state.use_tensorrt = False
+            if isinstance(error, ImportError):
+                message = L('@FaceSwapDFM.install').format(self._installer)
+            else:
+                message = L('@FaceSwapDFM.fallback')
+            cs.model_dl_error.set_error(message)
+
+        cs.engine.set_choices(self._engines)
+        cs.engine.select(int(state.model_state.use_tensorrt))
+        self._engine_job = None
+        cs.engine.enable()
+        cs.device.enable()
+        cs.model.enable()
+        self.save_state()
+        self.reemit_frame_signal.send()
+
+    def on_stop(self):
+        if self._engine_job is not None:
+            self._cancel.set()
+            self._builder.shutdown()
 
     def on_cs_swap_all_faces(self, swap_all_faces):
         state, cs = self.get_state(), self.get_control_sheet()
@@ -224,6 +290,15 @@ class FaceSwapDFMWorker(BackendWorker):
                 self.dfm_model = events.dfm_model
                 self.dfm_model_initializer = None
 
+                # Portable builds omit pip and the optional installer.
+                if self.dfm_model.can_use_tensorrt() and (
+                        (Path(__file__).resolve().parents[3] / self._installer).is_file()
+                        or find_spec('tensorrt_bindings') is not None):
+                    cs.engine.enable()
+                    cs.engine.set_choices(self._engines)
+                    cs.engine.call_on_selected(self.on_cs_engine)
+                    cs.engine.select(int(state.model_state.use_tensorrt))
+
                 model_width, model_height = self.dfm_model.get_input_res()
 
                 cs.model_info_label.enable()
@@ -285,6 +360,12 @@ class FaceSwapDFMWorker(BackendWorker):
 
             if events.download_progress is not None:
                 cs.model_dl_progress.set_progress(events.download_progress)
+
+        if self._engine_job is not None:
+            if not self._engine_job.done():
+                time.sleep(0.01)
+                return
+            self._finish_engine()
 
         if self.can_process_frame():
             self.start_profile_timing()
@@ -351,6 +432,7 @@ class Sheet:
             self.model_dl_progress = lib_csw.Progress.Client()
             self.model_dl_error = lib_csw.Error.Client()
             self.device = lib_csw.DynamicSingleSwitch.Client()
+            self.engine = lib_csw.DynamicSingleSwitch.Client()
             self.swap_all_faces = lib_csw.Flag.Client()
             self.face_id = lib_csw.Number.Client()
             self.morph_factor = lib_csw.Number.Client()
@@ -371,6 +453,7 @@ class Sheet:
             self.model_dl_progress = lib_csw.Progress.Host()
             self.model_dl_error = lib_csw.Error.Host()
             self.device = lib_csw.DynamicSingleSwitch.Host()
+            self.engine = lib_csw.DynamicSingleSwitch.Host()
             self.swap_all_faces = lib_csw.Flag.Host()
             self.face_id = lib_csw.Number.Host()
             self.morph_factor = lib_csw.Number.Host()
@@ -384,6 +467,7 @@ class Sheet:
             self.two_pass = lib_csw.Flag.Host()
 
 class ModelState(BackendWorkerState):
+    use_tensorrt : bool = False
     swap_all_faces : bool = None
     face_id : int = None
     morph_factor : float = None

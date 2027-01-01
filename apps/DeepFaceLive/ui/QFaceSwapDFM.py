@@ -29,6 +29,9 @@ class QFaceSwapDFM(QBackendPanel):
         q_model_label = QLabelPopupInfo(label=L('@QFaceSwapDFM.model'), popup_info_text=L('@QFaceSwapDFM.help.model') )
         q_model       = QComboBoxCSWDynamicSingleSwitch(cs.model, reflect_state_widgets=[q_model_label, btn_open_folder])
 
+        q_engine_label = QLabelPopupInfo(label=L('@QFaceSwapDFM.engine'), popup_info_text=L('@QFaceSwapDFM.help.engine'))
+        q_engine = QComboBoxCSWDynamicSingleSwitch(cs.engine, reflect_state_widgets=[q_engine_label])
+
         q_model_dl_error = self._q_model_dl_error = QErrorCSWError(cs.model_dl_error)
         q_model_dl_progress = self._q_model_dl_progress = QProgressBarCSWProgress(cs.model_dl_progress)
 
@@ -70,6 +73,9 @@ class QFaceSwapDFM(QBackendPanel):
         grid_l.addLayout(qtx.QXHBoxLayout([q_model, 2, btn_open_folder, 2, q_model_info_label]), row, 1 )
         row += 1
         grid_l.addWidget(q_model_dl_progress, row, 0, 1, 2 )
+        row += 1
+        grid_l.addWidget(q_engine_label, row, 0, alignment=qtx.AlignRight | qtx.AlignVCenter)
+        grid_l.addWidget(q_engine, row, 1)
         row += 1
         grid_l.addWidget(q_model_dl_error, row, 0, 1, 2 )
         row += 1

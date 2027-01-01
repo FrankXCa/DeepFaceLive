@@ -968,6 +968,51 @@ class Localization:
                 'ja-JP' : '顔の入れ替え (DFM)',
                 'de-DE' : 'Gesichtstauscher (DFM)'},
 
+    'QFaceSwapDFM.engine':{
+                'en-US' : 'Engine',
+                'ru-RU' : 'Движок',
+                'zh-CN' : '推理引擎',
+                'es-ES' : 'Motor',
+                'it-IT' : 'Motore',
+                'ja-JP' : '推論エンジン',
+                'de-DE' : 'Engine'},
+
+    'QFaceSwapDFM.help.engine':{
+                'en-US' : 'PyTorch is the default. TensorRT FP32 accelerates this DFM on NVIDIA GPUs. The first build pauses swapping and can take several minutes and several GB of disk space.',
+                'ru-RU' : 'По умолчанию используется PyTorch. TensorRT FP32 ускоряет эту модель DFM на GPU NVIDIA. Первая сборка приостанавливает замену лица и может занять несколько минут и несколько ГБ на диске.',
+                'zh-CN' : '默认使用 PyTorch。TensorRT FP32 可在 NVIDIA 显卡上加速此 DFM 模型。首次构建会暂停换脸，可能需要几分钟和数 GB 磁盘空间。',
+                'es-ES' : 'PyTorch es la opción predeterminada. TensorRT FP32 acelera este DFM en GPU NVIDIA. La primera compilación pausa el intercambio y puede requerir varios minutos y varios GB de disco.',
+                'it-IT' : 'PyTorch è il motore predefinito. TensorRT FP32 accelera questo DFM su GPU NVIDIA. La prima compilazione sospende lo scambio e può richiedere diversi minuti e vari GB di spazio su disco.',
+                'ja-JP' : '既定は PyTorch です。TensorRT FP32 は NVIDIA GPU でこの DFM を高速化します。初回の構築中は顔の入れ替えが一時停止し、数分の時間と数 GB の空き容量が必要になる場合があります。',
+                'de-DE' : 'PyTorch ist voreingestellt. TensorRT FP32 beschleunigt dieses DFM auf NVIDIA-GPUs. Beim ersten Erstellen pausiert der Gesichtstausch. Der Vorgang kann mehrere Minuten dauern und mehrere GB Speicherplatz belegen.'},
+
+    'FaceSwapDFM.preparing':{
+                'en-US' : 'Preparing…',
+                'ru-RU' : 'Подготовка…',
+                'zh-CN' : '准备中…',
+                'es-ES' : 'Preparando…',
+                'it-IT' : 'Preparazione…',
+                'ja-JP' : '準備中…',
+                'de-DE' : 'Vorbereitung…'},
+
+    'FaceSwapDFM.install':{
+                'en-US' : 'Using PyTorch. Close the app and install TensorRT with {} before trying again.',
+                'ru-RU' : 'Используется PyTorch. Закройте приложение и установите TensorRT с помощью {}.',
+                'zh-CN' : '正在使用 PyTorch。请关闭程序，通过 {} 安装 TensorRT 后重试。',
+                'es-ES' : 'Se usa PyTorch. Cierra la aplicación e instala TensorRT con {} antes de volver a intentarlo.',
+                'it-IT' : 'È in uso PyTorch. Chiudi l’app e installa TensorRT con {} prima di riprovare.',
+                'ja-JP' : 'PyTorch を使用中です。アプリを閉じ、{} で TensorRT をインストールしてから再試行してください。',
+                'de-DE' : 'PyTorch ist aktiv. Schließen Sie die Anwendung und installieren Sie TensorRT mit {}.'},
+
+    'FaceSwapDFM.fallback':{
+                'en-US' : 'Could not prepare or verify TensorRT for this model. Using PyTorch.',
+                'ru-RU' : 'Не удалось подготовить или проверить TensorRT для этой модели. Используется PyTorch.',
+                'zh-CN' : '无法为此模型构建或验证 TensorRT 引擎。已改用 PyTorch。',
+                'es-ES' : 'No se pudo preparar o verificar TensorRT para este modelo. Se usa PyTorch.',
+                'it-IT' : 'Impossibile preparare o verificare TensorRT per questo modello. È in uso PyTorch.',
+                'ja-JP' : 'このモデル用の TensorRT の準備または検証に失敗しました。PyTorch を使用します。',
+                'de-DE' : 'TensorRT konnte für dieses Modell nicht erstellt oder geprüft werden. PyTorch ist aktiv.'},
+
     'QFaceSwapDFM.model':{
                 'en-US' : 'Model',
                 'ru-RU' : 'Модель',
