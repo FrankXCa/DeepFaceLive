@@ -58,7 +58,15 @@ def _build(path, logger, inputs, cancel):
     builder = trt.Builder(logger)
     network = builder.create_network(0)
     parser = trt.OnnxParser(network, logger)
-    if not parser.parse_from_file(str(path)):
+    if sys.platform == 'win32' and not str(path).isascii():
+        # The Windows parser can reject Unicode paths. Map the DFM without
+        # allocating another model-sized copy in Python.
+        import mmap
+        with Path(path).open('rb') as f, mmap.mmap(f.fileno(), 0, access=mmap.ACCESS_READ) as model:
+            parsed = parser.parse(model)
+    else:
+        parsed = parser.parse_from_file(str(path))
+    if not parsed:
         raise ValueError('TensorRT could not import this DFM')
     if network.num_inputs != len(inputs) or network.num_outputs != 3:
         raise ValueError('Unsupported TensorRT DFM signature')
