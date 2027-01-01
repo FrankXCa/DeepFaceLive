@@ -5,8 +5,9 @@ For setup instructions, see [installation](INSTALLATION.md). To reproduce
 the checks, follow the [testing guide](development/TESTING.md).
 
 **AMD ROCm has not been tested on AMD hardware.** The Linux results cover
-WSL 2. A native Linux desktop, camera input under WSL and visual quality
-with an AMP model trained on real faces remain unverified.
+WSL 2. A native Linux desktop and camera input under WSL remain unverified.
+The AMP comparisons measure numerical agreement with PyTorch. They do
+not assess the visual quality of a particular training run.
 
 The application retains its original workers, shared memory, control sheets
 and the original OpenCV and OpenCL choices. ONNX Runtime is optional.
@@ -121,6 +122,22 @@ runs did not import the ONNX parser. DFM processed 12/12 frames each on
 CPU and CUDA. InsightFace and the separate LIA route each processed
 12/12 frames on CUDA.
 
+## Optional TensorRT FP32
+
+Windows and Linux under WSL 2 ran two trained single-input DFMs and two
+AMP exports from trained weights. Checks covered first builds, cached
+engines, changing Morph values, reordered outputs, multiple crops and
+both pass counts. The two-pass path retained the first source mask.
+
+The comparison used the same input frames and [occlusion models](#occlusion-masks)
+with both engines. Each admitted frame reached the detector. External
+visibility maps matched, including on moving obstructions. FP32 arithmetic
+can still change individual face, mask and merged pixel values.
+
+A synthetic AMP graph with variable-width slices exercised the PyTorch
+fallback. Tests also covered missing packages and damaged local cache files.
+The ROCm package was exercised without an AMD device, including CPU fallback.
+
 ## Occlusion masks
 
 With [Occlusion](guides/STREAMING.md#keep-hands-and-objects-visible) **Off**,
@@ -157,7 +174,7 @@ the source and output rings, including queueing. Neither measures display
 FPS. The worker layout is unchanged. Bilinear face and mask sampling share
 a grid.
 
-- Two-pass DFM skips the unused network outputs. For an 8-bit crop matching
+- Two-pass PyTorch DFM skips the unused network outputs. For an 8-bit crop matching
   the model dimensions, the first face stays on the device and goes through
   the same byte truncation and normalization. In the single-input test this
   reduced host-to-device transfers from two to one and device-to-host
@@ -171,7 +188,7 @@ a grid.
 - Choosing **NVIDIA** with PyTorch in the launcher enables CUDA graph
   replay for single-crop DFM inference. To request it when bypassing the
   launcher settings, use [`--torch-only --dfm-cuda-graph`](INSTALLATION.md#command-line-options).
-  Replay uses fixed-size inputs and separate captures for each pass. An
+  PyTorch uses fixed-size inputs and separate captures for each pass. An
   unsupported capture warns once and returns to regular Torch execution.
   Capture takes time and retains buffers, so test it with the intended model.
 - Reusing input buffers, pinned input, packed outputs and batching did not

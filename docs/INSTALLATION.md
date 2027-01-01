@@ -109,6 +109,46 @@ its Python executable via `-VenvPy`. When that environment already has
 the pinned Torch version the installer can run without `-TorchWheel`.
 Recreate a moved venv because it contains absolute interpreter paths.
 
+## Optional TensorRT for NVIDIA
+
+Use this option for a [compatible DFM](MODEL_COMPATIBILITY.md#tensorrt-fp32)
+on an NVIDIA GPU. Start with the CUDA 13 PyTorch installation for CPython
+3.13 on Windows or Linux x86-64. Check [NVIDIA's support matrix](https://docs.nvidia.com/deeplearning/tensorrt/latest/getting-started/support-matrix.html)
+for hardware requirements. Standard setup skips these extra packages.
+The portable Windows builder leaves them out as well. Use a source checkout
+to add TensorRT.
+
+1. Confirm that the model works in PyTorch. Close DeepFaceLive and allow
+   several GB for the download, installation and engine cache.
+2. Install the optional packages once in the environment used by the launcher.
+   - **Windows source checkout** — Double-click [tools/install_tensorrt.bat](../tools/install_tensorrt.bat)
+     and press **Y**. It uses `.venv-modernization` when present, then
+     `.runtime/python`.
+   - **Linux or WSL 2** — From the project root with the
+     [Linux environment](../build/linux/README.md#set-up-the-environment) active,
+     run `python -m pip install --no-deps -r requirements-tensorrt.txt`.
+3. Start normally with **NVIDIA** and leave **Disable Torch** unchecked.
+   In **Face swap (DFM)**, select **Torch CUDA** and a model. Set **Engine**
+   to **TensorRT FP32**. The control appears only for NVIDIA Torch DFM sessions.
+4. Wait for **Preparing…** to change to the active engine. The first build
+   pauses swapping and may take several minutes. Prepare your model before
+   going live. Switch back to **PyTorch** in the same menu at any time after
+   setup. Each DFM remembers its own choice.
+
+DeepFaceLive builds an engine only when you enable TensorRT for a model.
+The first successful build saves it in `.cache/tensorrt/`. Later starts reuse it
+offline after checking the model outputs against PyTorch. Keep the original
+`.dfm` for these checks and for fallback. The cache is private to DeepFaceLive
+and includes an integrity checksum.
+
+Changing model contents, GPU, platform or runtime can require a new build.
+To free space or force a rebuild, close the app and remove only
+`.cache/tensorrt/`. The next TensorRT startup will recreate it.
+
+Treat the cache as private executable content. Keep it writable only by
+trusted users. Never copy downloaded plans into it or distribute it with
+your project. See [NVIDIA's engine safety guidance](https://docs.nvidia.com/deeplearning/tensorrt/latest/getting-started/quick-start-runtime-tutorial.html).
+
 ## AMD GPUs
 
 **Experimental. This path has not been tested on AMD hardware.**
@@ -162,14 +202,16 @@ and the saved startup options for one run. The original per-panel device
 selectors remain available.
 
 - `.\DeepFaceLive.bat --no-cuda` hides CUDA and ROCm devices.
-- `.\DeepFaceLive.bat --torch-only` skips ONNX Runtime and uses regular
-  Torch execution. Select a Torch device in each neural inference panel.
+- `.\DeepFaceLive.bat --torch-only` skips ONNX Runtime. Select a Torch
+  device in each neural inference panel. The DFM panel still remembers
+  its **Engine** setting. Choose **PyTorch** there for native inference.
 - `.\DeepFaceLive.bat --torch-only --dfm-cuda-graph` also enables CUDA
   graph replay for single-crop DFM inference. The **NVIDIA** startup option
   enables this automatically with Torch and also replays YOLOv5Face at a
   480-pixel window and FaceMesh at its fixed input size. The first call
   captures each graph and reserves additional GPU memory.
   CPU, ROCm and ONNX Runtime do not use CUDA graphs.
+  The optional TensorRT engine manages its own graph on NVIDIA.
 
 Run `python main.py run DeepFaceLive` in the configured environment to
 select Torch and original engines independently without the launcher.

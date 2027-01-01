@@ -88,6 +88,10 @@ and 57 example clips from iperov’s DeepFaceLive.
    - **Trained model** — Leave **Face swap (DFM)** on and select your model.
 3. Play the video and check **Merged frame**.
 
+For faster DFM inference on NVIDIA, [install TensorRT](docs/INSTALLATION.md#optional-tensorrt-for-nvidia)
+and choose **Face swap (DFM) → Engine → TensorRT FP32**. The app remembers
+the choice for each model. **PyTorch** remains the default.
+
 If the swap paints over a hand or microphone, try
 [**Face merger → Occlusion**](docs/guides/STREAMING.md#keep-hands-and-objects-visible).
 This optional PyTorch setting works with DFM and Insight. It starts **Off**.
@@ -123,11 +127,12 @@ source and choose **DeepFaceLive output**. For audio setup, see the Windows guid
   on Windows and Linux under WSL 2. Native Linux desktops and webcam input
   under WSL remain unverified.
 - **[AMD ROCm](docs/INSTALLATION.md#amd-gpus) is experimental
-  and untested on AMD hardware.** Tests simulate device selection and fallback.
+  and untested on AMD hardware.** Checks cover device selection and CPU fallback.
 - **SAEHD and AMP** exports can load directly in PyTorch.
   [AMP morph controls](docs/MODEL_COMPATIBILITY.md#amp-morph-control)
-  work with both DeepFaceLab exporters (TensorFlow and PyTorch). Visual
-  quality with an AMP model trained on real faces remains unverified.
+  work with both DeepFaceLab exporters (TensorFlow and PyTorch).
+  [TensorRT compatibility](docs/MODEL_COMPATIBILITY.md#tensorrt-fp32) depends
+  on the operations in the exported model.
 - **ONNX Runtime** is optional. PyTorch reads original files using the ONNX
   parser. [Checkpoints](docs/MODEL_COMPATIBILITY.md#checkpoints) can
   speed up loading. For unsupported models, select **Disable Torch** to try
@@ -153,10 +158,10 @@ DeepFaceLive/
 │   ├── guides/             Streaming, video calls and Android cameras
 │   ├── images/             Screenshots and diagrams
 │   └── development/        Architecture, blending and testing
-├── tools/                  Model conversion and diagnostic tools
+├── tools/                  Installers, model conversion and diagnostics
 ├── tests/                  Automated tests and comparison fixtures
 ├── .runtime/               Python and packages installed by the Windows launcher
-├── .cache/                 FFmpeg tools, setup downloads and TorchInductor cache
+├── .cache/                 FFmpeg, setup files and local Torch and TensorRT caches
 └── userdata/               Local workspace created on first launch
 ```
 

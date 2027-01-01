@@ -42,6 +42,10 @@ check that `nvidia-smi` works in Linux. On WSL 2, follow the
 python -m pip install torch==2.14.0 --index-url https://download.pytorch.org/whl/cu130
 ```
 
+For optional NVIDIA DFM acceleration, install
+[TensorRT FP32](../../docs/INSTALLATION.md#optional-tensorrt-for-nvidia)
+in this same CUDA environment. You can also start with PyTorch and add it later.
+
 For CPU-only operation, use the CPU wheel.
 
 ```sh
@@ -84,8 +88,8 @@ devices for you. Torch merging works without OpenCL.
 
 The [inference options](../../docs/INSTALLATION.md#command-line-options)
 skip the countdown for one run. Use `./DeepFaceLive.sh --torch-only`
-to select Torch devices manually without CUDA graphs. Add
-`--dfm-cuda-graph` for single-crop DFM graph replay, which the **NVIDIA**
+to select Torch devices manually. Add
+`--dfm-cuda-graph` for PyTorch DFM graph replay, which the **NVIDIA**
 startup option enables automatically with Torch. This uses additional GPU
 memory. CPU and ROCm keep their regular Torch execution.
 

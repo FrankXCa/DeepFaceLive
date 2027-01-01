@@ -61,6 +61,10 @@ See the [validation notes](../VALIDATION.md#occlusion-masks).
 
 ## Reduce camera latency
 
+If DFM inference is the slow stage on NVIDIA, try
+[TensorRT FP32](../INSTALLATION.md#optional-tensorrt-for-nvidia) with the same
+model and occlusion settings. Complete the first build before streaming.
+
 Start with **Stream output → Target delay** at **0 ms**. New camera profiles
 enable **Camera source → Low latency** by default. Existing profiles keep
 your choice. Profiles saved before this option was introduced keep it off.

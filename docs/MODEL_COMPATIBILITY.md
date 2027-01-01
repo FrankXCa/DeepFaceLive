@@ -42,7 +42,28 @@ FP16 exports also load. Torch preserves the original exporter's FP16
 rounding of the input image and runs the network in FP32. Small numerical
 differences can affect mask pixels close to a threshold.
 
+## TensorRT FP32
+
+[TensorRT](INSTALLATION.md#optional-tensorrt-for-nvidia) accelerates the DFM
+network on NVIDIA. Face detection still runs on every admitted frame.
+Alignment, both DFM masks, [occlusion](guides/STREAMING.md#keep-hands-and-objects-visible)
+and compositing keep their existing roles. Insight and Face animator use
+their usual backends.
+
+Use a trusted FP32 `.dfm`. DeepFaceLive loads the PyTorch model first,
+then checks the engine's face and both masks against PyTorch using generated
+inputs and a range of Morph values for AMP. Small rounding differences are
+possible. Check your own model in motion before streaming.
+
+If the optional packages are missing, the graph is unsupported or the
+output check fails, the panel shows **PyTorch** and explains the fallback.
+Some original AMP exports use variable-width slices that TensorRT cannot
+import. Leave those models on PyTorch for live Morph control.
+
 ## Checkpoints
+
+The `.dfm.pt` files described below are PyTorch checkpoints. Selecting
+**TensorRT FP32** in the DFM panel creates a separate engine cache.
 
 The `onnx` package reads the model format. `onnxruntime` executes the
 original backend. Torch needs the parser only when importing an uncached
@@ -74,12 +95,12 @@ When all selected models have current checkpoints, the Torch-only pipeline
 can run without importing either ONNX package.
 
 The [validation results](VALIDATION.md) cover both exporters, both pass
-counts and converted checkpoints. Visual quality with an AMP model
-trained on real faces remains unverified.
+counts and converted checkpoints. Comparisons with trained AMP weights
+measure numerical agreement. Preview your own model to judge visual quality.
 
 ## DFM inputs and outputs
 
-Both engines share
+PyTorch, TensorRT and ONNX Runtime share
 [DFMModel](../modelhub/DFLive/DFMModel.py) and the original
 [swap worker](../apps/DeepFaceLive/backend/FaceSwapDFM.py).
 
@@ -97,10 +118,12 @@ Both engines share
   last face and the last celebrity mask. Preserve the original worker's
   red, blue, green post-gamma argument order after the last pass.
 
-Torch runs the imported network in FP32. For two passes it computes only
-the outputs needed on each pass. Matching image and model dimensions let
-the intermediate crop stay on the device, including byte truncation and
-normalization for an 8-bit input. If a resize is needed, the same OpenCV
+PyTorch runs the imported network in FP32. In two-pass mode, PyTorch
+computes only the outputs needed on each pass. TensorRT reuses one graph
+with all three outputs and saves the first source mask before replay.
+When the crop and model dimensions match, the intermediate crop stays
+on the device, including byte truncation and normalization for an 8-bit
+input. If a resize is needed, the same OpenCV
 conversion as in the original worker supplies the second input.
 For 8-bit input, Torch converts each final output that already matches the
 crop dimensions to bytes on the GPU. Outputs that still require resizing

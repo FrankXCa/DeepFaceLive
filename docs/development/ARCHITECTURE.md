@@ -140,6 +140,12 @@ is optional for the PyTorch pipeline.
 
 - Source frames normally use byte BGR pixels. Converting bytes to float32
   divides by 255. Already floating-point images keep their numeric range.
+- The optional [TensorRT engine](../../modelhub/torch/dfm_tensorrt.py) runs
+  inside the NVIDIA DFM worker. It binds FP32 tensors by name, disables TF32
+  and captures one fixed-size execution context. Morph remains a live input.
+  The worker releases Torch weights only after the face and both masks pass
+  the comparison. See NVIDIA's [precision controls](https://docs.nvidia.com/deeplearning/tensorrt/latest/inference-library/precision-control.html)
+  and [CUDA graph guidance](https://docs.nvidia.com/deeplearning/tensorrt/latest/performance/optimization.html).
 - [DFM inference](../MODEL_COMPATIBILITY.md#dfm-inputs-and-outputs) preserves
   the first source mask across both passes. The second pass uses the
   converted first face without repeating sharpening or gamma correction.
