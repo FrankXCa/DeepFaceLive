@@ -34,6 +34,9 @@ run [supported models](docs/MODEL_COMPATIBILITY.md) without ONNX Runtime or Open
    tools, then assembles the bundled models. The startup dialog opens automatically.
 
 The next double-click goes straight to the 15-second countdown, even offline.
+If you installed an earlier version under `.local/`, you can
+[reuse that installation](docs/INSTALLATION.md#reuse-an-earlier-windows-installation)
+before starting the new launcher.
 See [Windows setup](docs/INSTALLATION.md#windows-first-run) for download details,
 existing environments and portable builds. [AMD ROCm](docs/INSTALLATION.md#amd-gpus)
 requires manual setup and remains untested on AMD hardware.
@@ -152,6 +155,8 @@ DeepFaceLive/
 │   └── development/        Architecture, blending and testing
 ├── tools/                  Model conversion and diagnostic tools
 ├── tests/                  Automated tests and comparison fixtures
+├── .runtime/               Python and packages installed by the Windows launcher
+├── .cache/                 FFmpeg tools, setup downloads and TorchInductor cache
 └── userdata/               Local workspace created on first launch
 ```
 

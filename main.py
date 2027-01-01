@@ -34,6 +34,9 @@ def main():
     default_userdata = Path(__file__).resolve().parent / 'userdata'
 
     def run_DeepFaceLive(args):
+        from modelhub.runtime import configure_torch_cache
+        configure_torch_cache(default_userdata.parent)
+
         userdata_path = Path(args.userdata_dir)
         if userdata_path == default_userdata:
             from shutil import copytree

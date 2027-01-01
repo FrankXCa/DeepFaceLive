@@ -10,7 +10,7 @@ import time
 import numpy as np
 import torch
 
-from modelhub.runtime import DeviceSpec
+from modelhub.runtime import DeviceSpec, configure_torch_cache
 from modelhub.torch.graph import capture_cuda_graph
 from modelhub.torch.session import TorchSession
 from .compare import compare_stage, read_manifest, read_stage
@@ -40,6 +40,7 @@ def stats(samples):
 
 @torch.inference_mode()
 def run(directory, model_index, modes, repeats):
+    configure_torch_cache(ROOT)
     manifest = read_manifest(directory)
     entry = manifest['dfms'][model_index]
     model = Path(entry['path'])

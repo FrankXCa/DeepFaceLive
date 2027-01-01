@@ -72,6 +72,14 @@ def available_device_families(disable_torch):
     return {'CPU'} | {family for d in devices if (family := device_family(d))}
 
 
+def configure_torch_cache(root):
+    """Keep TorchInductor's per-user cache name out of the working directory."""
+    # The portable Windows launcher lives above _internal/DeepFaceLive.
+    if root.parent.name == '_internal' and root.name == 'DeepFaceLive':
+        root = root.parent.parent
+    appargs.set_arg_str('TORCHINDUCTOR_CACHE_DIR', str(root / '.cache' / 'torchinductor'))
+
+
 def configure_launch(device, disable_torch):
     """Resolve the requested engine and hardware before spawning any workers."""
     appargs.set_arg_bool('ORT_ONLY', disable_torch)

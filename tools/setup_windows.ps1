@@ -1,11 +1,15 @@
 # First run for Windows source checkouts. All files stay in this checkout.
-param([Parameter(Mandatory)][ValidateSet('NVIDIA', 'CPU')][string]$Device)
+param(
+    [Parameter(Mandatory, ParameterSetName='Install')][ValidateSet('NVIDIA', 'CPU')][string]$Device,
+    [Parameter(Mandatory, ParameterSetName='Video')][switch]$VideoToolsOnly
+)
 $ErrorActionPreference = 'Stop'
 Set-Location -LiteralPath "$PSScriptRoot\.."
-$localDir = Join-Path $PWD '.local'
-$python = Join-Path $localDir 'python\python.exe'
-$ready = Join-Path $localDir 'python\setup-complete'
-$bin = Join-Path $localDir 'ffmpeg'
+$runtimeDir = Join-Path $PWD '.runtime'
+$cacheDir = Join-Path $PWD '.cache'
+$python = Join-Path $runtimeDir 'python\python.exe'
+$ready = Join-Path $runtimeDir 'python\setup-complete'
+$bin = Join-Path $cacheDir 'ffmpeg'
 
 function Get-SetupArchive($url, $path, $sha256) {
     & "$env:SystemRoot\System32\curl.exe" --fail --location --retry 3 --progress-bar --output $path $url
@@ -40,16 +44,25 @@ function Install-VideoTools {
     } finally { $zip.Dispose() }
 }
 
-$work = Join-Path $localDir ('setup-' + [guid]::NewGuid().ToString('N'))
+$work = Join-Path $cacheDir ('setup-' + [guid]::NewGuid().ToString('N'))
 [void][IO.Directory]::CreateDirectory($work)
+$previousEnv = $env:TMPDIR, $env:TEMP, $env:TMP, $env:TORCHINDUCTOR_CACHE_DIR
 try {
+    # Keep pip's temporary downloads and unpacked wheels in the setup folder.
+    $env:TMPDIR = $env:TEMP = $env:TMP = $work
+    $env:TORCHINDUCTOR_CACHE_DIR = Join-Path $cacheDir 'torchinductor'
+    if ($VideoToolsOnly) {
+        Install-VideoTools
+        return
+    }
     if (!(Test-Path -LiteralPath $python)) {
         Write-Host 'Downloading Python 3.13 for Windows x64...'
         $archive = "$work\python.tar.gz"
         Get-SetupArchive 'https://github.com/astral-sh/python-build-standalone/releases/download/20261215/cpython-3.13.18%2B20261215-x86_64-pc-windows-msvc-install_only_stripped.tar.gz' $archive '8eeb270d51cc9cd544cb6c314719f170b251859b61016ec7915494d016ef5932'
         & "$env:SystemRoot\System32\tar.exe" -xzf $archive -C $work
         if ($LASTEXITCODE) { throw 'Could not extract Python.' }
-        [IO.Directory]::Move("$work\python", "$localDir\python")
+        [void][IO.Directory]::CreateDirectory($runtimeDir)
+        [IO.Directory]::Move("$work\python", "$runtimeDir\python")
     }
     if (Test-Path -LiteralPath $ready) { Remove-Item -LiteralPath $ready }
 
@@ -73,5 +86,6 @@ try {
     Set-Content -LiteralPath $ready -Value $Device -Encoding ASCII
     Write-Host 'Setup complete. Starting DeepFaceLive...'
 } finally {
+    $env:TMPDIR, $env:TEMP, $env:TMP, $env:TORCHINDUCTOR_CACHE_DIR = $previousEnv
     Remove-Item -LiteralPath $work -Recurse -Force
 }

@@ -8,8 +8,11 @@ repository. Its `start.sh` does not run this checkout.
 ## Set up the environment
 
 Use Linux x86-64 with CPython 3.13, a graphical desktop or WSLg,
-and both `ffmpeg` and `ffprobe` on PATH. A Linux environment is required
-even when the checkout is shared with Windows. Keep the Windows venv intact.
+and Linux builds of `ffmpeg` and `ffprobe`. The launcher checks
+`.cache/ffmpeg/` first, then PATH. If you previously kept Linux tools in
+the project's `.local/ffmpeg/`, move them to `.cache/ffmpeg/` or add them
+to PATH. When sharing a checkout with Windows, use a separate Linux
+environment. The Linux launcher leaves the Windows `.runtime/` intact.
 
 For a Debian desktop with Python 3.13, install the video and
 [Qt dependencies](https://doc.qt.io/qt-6/linux-requirements.html) if missing.

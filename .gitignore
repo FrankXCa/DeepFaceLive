@@ -53,6 +53,8 @@ __pycache__/
 .smoke_userdata/
 .smoke_out/
 /.local/
+/.runtime/
+/.cache/
 /artifacts/
 /.dfm_fixtures/
 /userdata/

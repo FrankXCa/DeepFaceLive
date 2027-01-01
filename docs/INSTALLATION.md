@@ -10,6 +10,11 @@
 Each launcher uses the `userdata/` folder next to it by default. Run from
 source to pick up code changes on restart. Building a ZIP is optional.
 
+On Windows and Linux, the app and the DFM benchmark store TorchInductor
+cache files in `.cache/torchinductor/` under the project or portable
+folder. PyTorch creates this directory only when needed. Changing
+`--userdata-dir` leaves the cache in the same place.
+
 ## Windows first run
 
 Use a writable folder on Windows 10 or 11 x64. Keep the whole source tree
@@ -23,19 +28,48 @@ together. On first launch, `DeepFaceLive.bat` offers three choices.
 
 The first install needs internet access and the Windows tools PowerShell,
 `curl.exe` and `tar.exe`. Setup puts Python 3.13 and its packages under
-`.local/python/`, adds missing FFmpeg tools in `.local/ffmpeg/` and merges
+`.runtime/python/`, installs FFmpeg and FFprobe in `.cache/ffmpeg/` and merges
 the bundled model parts. Keep those parts. No system Python is required.
+The launchers leave the project's `.local/` directory for development work.
+
+Setup stores downloads and pip temporary files in a separate
+`.cache/setup-*/` folder and removes it when setup finishes. If you close
+the console during installation, a temporary folder may remain. You can
+remove it once setup has stopped.
+
+Keep `.cache/ffmpeg/` for offline use. If you clear the cache, the Windows
+launcher downloads the missing video tools on the next start and reuses
+the installed Python and PyTorch.
+
 The [15-second startup dialog](#startup-settings) opens after setup. Later
 launches reuse this environment offline. The device menu selects among the
-devices supported by the installed build.
+devices supported by the installed build. Optional
+[occlusion models](guides/STREAMING.md#keep-hands-and-objects-visible)
+download on first use unless you supply the files yourself.
 
 If a download fails, check your connection and double-click the launcher
 again. To switch builds, close the app, remove only the automatically
-installed `.local/python/` folder and relaunch. Keep `userdata/` for your
+installed `.runtime/python/` folder and relaunch. Keep `userdata/` for your
 settings, portraits and models.
 
 Existing `.venv-modernization` environments take precedence. Portable builds
 use their included `_internal/` runtime and skip setup.
+
+### Reuse an earlier Windows installation
+
+If the previous launcher installed Python under `.local/`, close the app
+before upgrading. To reuse that installation offline, move only the
+following folders, and only if the destination does not already exist.
+Create the parent directories as needed.
+
+| Previous location | New location |
+| --- | --- |
+| `.local/python/` with a `setup-complete` file | `.runtime/python/` |
+| `.local/ffmpeg/` with both executables and the license | `.cache/ffmpeg/` |
+
+Leave the rest of `.local/` and all of `userdata/` in place. If you skip
+this step, the launcher offers a fresh installation. It never moves or
+deletes your old files.
 
 ## NVIDIA setup on Windows
 
@@ -46,7 +80,7 @@ Use CPython 3.13 x64 on Windows. Download the official CUDA wheel linked
 in [requirements-modernization.txt](../requirements-modernization.txt)
 and supply its path at install time. Run these commands from the project root.
 For video input, first put standalone `ffmpeg.exe` and `ffprobe.exe` in
-`.local/ffmpeg/` or make them available on PATH.
+`.cache/ffmpeg/` or make them available on PATH.
 
 ```powershell
 python -m venv .venv-modernization
@@ -145,7 +179,7 @@ select Torch and original engines independently without the launcher.
 Run the builder in the same checkout. It uses the installed environment.
 
 ```powershell
-& .\.venv-modernization\Scripts\python.exe build/windows/build_torch.py --ffmpeg-dir .local/ffmpeg --zip
+& .\.venv-modernization\Scripts\python.exe build/windows/build_torch.py --ffmpeg-dir .cache/ffmpeg --zip
 ```
 
 This creates `dist/DeepFaceLive_Torch/` and the adjacent ZIP. Omit

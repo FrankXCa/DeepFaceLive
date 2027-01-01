@@ -5,14 +5,18 @@ set "PYTHONHOME="
 set "PYTHONPATH="
 if not exist "main.py" goto portable
 set "APP=main.py"
-set "BIN=%CD%\.local\ffmpeg"
+set "BIN=%CD%\.cache\ffmpeg"
 set "PY=.venv-modernization\Scripts\python.exe"
 set "LIB=%CD%\.venv-modernization\Lib\site-packages"
 if exist "%PY%" goto run
 
-set "PY=.local\python\python.exe"
-set "LIB=%CD%\.local\python\Lib\site-packages"
-if exist "%PY%" if exist ".local\python\setup-complete" goto run
+set "PY=.runtime\python\python.exe"
+set "LIB=%CD%\.runtime\python\Lib\site-packages"
+if exist "%PY%" if exist ".runtime\python\setup-complete" (
+    if exist "%BIN%\ffmpeg.exe" if exist "%BIN%\ffprobe.exe" goto run
+    set "SETUP_ARGS=-VideoToolsOnly"
+    goto setup
+)
 echo DeepFaceLive - First setup
 echo Download Python, PyTorch and video tools into this folder.
 echo   1  NVIDIA GPU ^(CUDA^)
@@ -22,8 +26,9 @@ echo   0  Exit without downloading
 if errorlevel 4 goto failed
 if errorlevel 3 goto cancel
 if not errorlevel 1 goto cancel
-if errorlevel 2 (set "DEVICE=CPU") else (set "DEVICE=NVIDIA")
-"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "tools\setup_windows.ps1" -Device %DEVICE%
+if errorlevel 2 (set "SETUP_ARGS=-Device CPU") else (set "SETUP_ARGS=-Device NVIDIA")
+:setup
+"%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe" -NoLogo -NoProfile -ExecutionPolicy Bypass -File "tools\setup_windows.ps1" %SETUP_ARGS%
 if errorlevel 1 goto failed
 goto run
 
