@@ -139,6 +139,28 @@ class FaceAlignerWorker(BackendWorker):
         self.save_state()
         self.reemit_frame_signal.send()
 
+    def _crop_face(self, frame, fsi):
+        state = self.get_state()
+        if fsi.face_ulmrks is None:
+            return None
+        if state.align_mode == AlignMode.FROM_POINTS:
+            head_yaw = None
+            if (state.head_mode or state.freeze_z_rotation) and fsi.face_pose is not None:
+                head_yaw = fsi.face_pose.as_radians()[1]
+            return fsi.face_ulmrks.cut(frame, state.face_coverage + (1.0 if state.head_mode else 0.0),
+                                        state.resolution, exclude_moving_parts=state.exclude_moving_parts,
+                                        head_yaw=head_yaw, x_offset=state.x_offset,
+                                        y_offset=state.y_offset - 0.08 + (-0.50 if state.head_mode else 0.0),
+                                        freeze_z_rotation=state.freeze_z_rotation)
+
+        rect = fsi.face_urect
+        if state.align_mode == AlignMode.FROM_STATIC_RECT:
+            h, w = frame.shape[:2]
+            dx, dy = (state.resolution / w) / 2, (state.resolution / h) / 2
+            rect = FRect.from_ltrb([0.5 - dx, 0.5 - dy, 0.5 + dx, 0.5 + dy])
+        return rect.cut(frame, coverage=state.face_coverage, output_size=state.resolution,
+                        x_offset=state.x_offset, y_offset=state.y_offset)
+
     def on_tick(self):
         state, cs = self.get_state(), self.get_control_sheet()
 
@@ -151,39 +173,17 @@ class FaceAlignerWorker(BackendWorker):
 
                 frame_image_name = bcd.get_frame_image_name()
                 fsi_list = bcd.get_face_swap_info_list()
-                frame_image = self.read_source_frame(bcd) if fsi_list else None
-
-                if all_is_not_None(state.face_coverage, state.resolution, frame_image):
-                    for face_id, fsi in enumerate(fsi_list):
-                        head_yaw = None
-                        if state.head_mode or state.freeze_z_rotation:
-                            if fsi.face_pose is not None:
-                                head_yaw = fsi.face_pose.as_radians()[1]
-                        
-                        face_ulmrks = fsi.face_ulmrks
-                        if face_ulmrks is not None:
+                if all_is_not_None(state.face_coverage, state.resolution):
+                    crops = bcd.crop_faces(self._crop_face)
+                    if crops is not None:
+                        for face_id, fsi in enumerate(fsi_list):
+                            if crops[face_id] is None:
+                                continue
+                            face_align_img, uni_mat = crops[face_id]
                             fsi.face_resolution = state.resolution
-
-                            H, W = frame_image.shape[:2]
-                            if state.align_mode == AlignMode.FROM_RECT:
-                                face_align_img, uni_mat = fsi.face_urect.cut(frame_image, coverage= state.face_coverage, output_size=state.resolution,
-                                                                             x_offset=state.x_offset, y_offset=state.y_offset)
-
-                            elif state.align_mode == AlignMode.FROM_POINTS:
-                                face_align_img, uni_mat = face_ulmrks.cut(frame_image, state.face_coverage+ (1.0 if state.head_mode else 0.0), state.resolution,
-                                                                          exclude_moving_parts=state.exclude_moving_parts,
-                                                                          head_yaw=head_yaw,
-                                                                          x_offset=state.x_offset,
-                                                                          y_offset=state.y_offset-0.08 + (-0.50 if state.head_mode else 0.0),
-                                                                          freeze_z_rotation=state.freeze_z_rotation)
-                            elif state.align_mode == AlignMode.FROM_STATIC_RECT:
-                                rect = FRect.from_ltrb([ 0.5 - (fsi.face_resolution/W)/2, 0.5 - (fsi.face_resolution/H)/2, 0.5 + (fsi.face_resolution/W)/2, 0.5 + (fsi.face_resolution/H)/2,])
-                                face_align_img, uni_mat = rect.cut(frame_image, coverage= state.face_coverage, output_size=state.resolution,
-                                                                             x_offset=state.x_offset, y_offset=state.y_offset)
-
                             fsi.face_align_image_name = f'{frame_image_name}_{face_id}_aligned'
                             fsi.image_to_align_uni_mat = uni_mat
-                            fsi.face_align_ulmrks = face_ulmrks.transform(uni_mat)
+                            fsi.face_align_ulmrks = fsi.face_ulmrks.transform(uni_mat)
                             bcd.set_image(fsi.face_align_image_name, face_align_img)
 
                             # Due to FaceAligner is not well loaded, we can make lmrks mask here

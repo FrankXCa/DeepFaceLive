@@ -150,6 +150,21 @@ class MPWeakHeap:
 
         If the data was overwritten, return None and discard the contents of out.
         """
+        if out is None:
+            return self.read_data(data_ref, bytearray)
+
+        def copy_into(data):
+            out[:] = data
+            return out
+
+        return self.read_data(data_ref, copy_into)
+
+    def read_data(self, data_ref, read):
+        """Read a weak block without keeping a view of its storage.
+
+        The reader must finish synchronously and return independent data.
+        Discard the result if the block was recycled during the read.
+        """
         lock = self._lock
         fmv = FormattedMemoryViewIO(self._shared_mem.get_mv())
 
@@ -163,14 +178,7 @@ class MPWeakHeap:
         if data_ref._uuid != uuid:
             return None
 
-        # Take an owned snapshot before the second UUID check. Copying the
-        # view directly avoids zero-filling a frame-sized buffer first.
-        data = fmv.read_memoryview(data_size)
-        if out is None:
-            result = bytearray(data)
-        else:
-            out[:] = data
-            result = out
+        result = read(fmv.read_memoryview(data_size).toreadonly())
 
         # short lock again to validate that the reference is still valid,
         # thus we read valid data

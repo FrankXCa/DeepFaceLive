@@ -150,23 +150,25 @@ class FaceMarkerWorker(BackendWorker):
                 is_insightface_2d106 = marker_type == MarkerType.INSIGHT_2D106 and self.insightface_2d106 is not None
                 is_marker_loaded = is_opencv_lbf or is_google_facemesh or is_insightface_2d106
 
-                if marker_type is not None:
+                if is_marker_loaded:
                     fsi_list = bcd.get_face_swap_info_list()
-                    frame_image = self.read_source_frame(bcd) if fsi_list else None
+                    size = 256 if is_opencv_lbf else 192
+
+                    def crop(frame, fsi):
+                        if fsi.face_urect is not None:
+                            return fsi.face_urect.cut(frame, marker_state.marker_coverage, size)
 
                     # An empty observation still clears landmark history.
-                    if is_marker_loaded and (not fsi_list or frame_image is not None):
+                    crops = bcd.crop_faces(crop)
+                    if crops is not None:
                         smooth = marker_state.temporal_smoothing > 1
                         if smooth:
                             rects = [fsi.face_urect for fsi in fsi_list]
                             self.smoothing.begin_frame(bcd, rects, marker_state.temporal_smoothing)
 
                         for face_id, fsi in enumerate(fsi_list):
-                            if fsi.face_urect is not None:
-                                # Cut the face to feed to the face marker
-                                face_image, face_uni_mat = fsi.face_urect.cut(frame_image, marker_state.marker_coverage, 256 if is_opencv_lbf else \
-                                                                                                                         192 if is_google_facemesh else \
-                                                                                                                         192 if is_insightface_2d106 else 0 )
+                            if crops[face_id] is not None:
+                                face_image, face_uni_mat = crops[face_id]
                                 _,H,W,_ = ImageProcessor(face_image).get_dims()
                                 if is_opencv_lbf:
                                     lmrks = self.opencv_lbf.extract(face_image)[0]

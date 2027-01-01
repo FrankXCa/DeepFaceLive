@@ -193,26 +193,34 @@ class FaceDetectorWorker(BackendWorker):
                 bcd.assign_weak_heap(self.weak_heap)
 
                 detector_type = state.detector_type
-                if (detector_type == DetectorType.CENTER_FACE and self.CenterFace is not None) or \
-                    (detector_type == DetectorType.S3FD and self.S3FD is not None) or \
-                    (detector_type == DetectorType.YOLOV5 and self.YoloV5Face is not None):
+                detector = None
+                if detector_type == DetectorType.CENTER_FACE:
+                    detector = self.CenterFace
+                elif detector_type == DetectorType.S3FD:
+                    detector = self.S3FD
+                elif detector_type == DetectorType.YOLOV5:
+                    detector = self.YoloV5Face
 
+                if detector is not None:
                     detector_state = state.get_detector_state()
-
                     frame_image_name = bcd.get_frame_image_name()
-                    frame_image = self.read_source_frame(bcd)
+                    window = detector_state.fixed_window_size
 
-                    if frame_image is not None:
-                        _,H,W,_ = ImageProcessor(frame_image).get_dims()
+                    def detect(image):
+                        _, height, width, _ = ImageProcessor(image).get_dims()
+                        boxes = detector.extract(image, threshold=detector_state.threshold, fixed_window=window)[0]
+                        return height, width, boxes
 
-                        rects = []
-                        if detector_type == DetectorType.CENTER_FACE:
-                            rects = self.CenterFace.extract (frame_image, threshold=detector_state.threshold, fixed_window=detector_state.fixed_window_size)[0]
-                        elif detector_type == DetectorType.S3FD:
-                            rects = self.S3FD.extract (frame_image, threshold=detector_state.threshold, fixed_window=detector_state.fixed_window_size)[0]
-                        elif detector_type == DetectorType.YOLOV5:
-                            rects = self.YoloV5Face.extract (frame_image, threshold=detector_state.threshold, fixed_window=detector_state.fixed_window_size)[0]
-
+                    shape, _ = bcd.get_image_shape_dtype(frame_image_name)
+                    # Downscaling creates a private detector input. Keep the snapshot
+                    # for full-size inference and windows that can round up to 64.
+                    if shape and len(shape) == 3 and window and max(shape[:2]) > max(64, window):
+                        result = bcd.read_image(frame_image_name, detect)
+                    else:
+                        frame_image = self.read_source_frame(bcd)
+                        result = detect(frame_image) if frame_image is not None else None
+                    if result is not None:
+                        H, W, rects = result
                         # to list of FaceURect
                         rects = [ FRect.from_ltrb( (l/W, t/H, r/W, b/H) ) for l,t,r,b in rects ]
 

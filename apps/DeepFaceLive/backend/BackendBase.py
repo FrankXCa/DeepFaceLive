@@ -120,6 +120,28 @@ class BackendConnectionData:
             return np.ndarray(shape, dtype=dtype, buffer=buffer)
         return None
 
+    def read_image(self, key, read):
+        """Return owned results from a synchronous read of the shared frame."""
+        shape, dtype = self.get_image_shape_dtype(key)
+        ref = self._weak_heap_refs.get(key)
+        if shape is None or ref is None:
+            return None
+
+        def apply(data):
+            return read(np.ndarray(shape, dtype=dtype, buffer=data))
+
+        return self._weak_heap.read_data(ref, apply)
+
+    def crop_faces(self, crop):
+        faces = self.get_face_swap_info_list()
+        if not faces:
+            return []
+
+        def cut(frame):
+            return [crop(frame, fsi) for fsi in faces]
+
+        return self.read_image(self.get_frame_image_name(), cut)
+
     def copy_image(self, key, buffer):
         """Copy into reusable storage, resizing it when the image format changes."""
         shape, dtype = self.get_image_shape_dtype(key)
