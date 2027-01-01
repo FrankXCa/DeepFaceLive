@@ -1,5 +1,4 @@
 from localization import L
-from resources.gfx import QXImageDB
 from xlib import qt as qtx
 
 from .widgets.QBackendPanel import QBackendPanel
@@ -8,6 +7,7 @@ from .widgets.QComboBoxCSWDynamicSingleSwitch import \
     QComboBoxCSWDynamicSingleSwitch
 from .widgets.QErrorCSWError import QErrorCSWError
 from .widgets.QLabelPopupInfo import QLabelPopupInfo
+from .widgets.QOpenFolderButton import QOpenFolderButton
 from .widgets.QProgressBarCSWProgress import QProgressBarCSWProgress
 from .widgets.QSliderCSWNumber import QSliderCSWNumber
 from .widgets.QSpinBoxCSWNumber import QSpinBoxCSWNumber
@@ -38,9 +38,7 @@ class QFaceMerger(QBackendPanel):
         q_face_mask_lmrks        = QCheckBoxCSWFlag(cs.face_mask_lmrks, reflect_state_widgets=[q_face_mask_lmrks_label, q_face_mask_source_label])
 
         q_occlusion_label = QLabelPopupInfo(label=L('@QFaceMerger.occlusion'), popup_info_text=L('@QFaceMerger.help.occlusion'))
-        folder = qtx.QUrl.fromLocalFile(str(occlusion_models_path))
-        q_folder = qtx.QXPushButton(image=QXImageDB.eye_outline('light gray'), fixed_size=(24, 22),
-                                   tooltip_text=str(occlusion_models_path), released=lambda: qtx.QDesktopServices.openUrl(folder))
+        q_folder = QOpenFolderButton(occlusion_models_path)
         q_occlusion = QComboBoxCSWDynamicSingleSwitch(cs.occlusion, reflect_state_widgets=[q_occlusion_label, q_folder])
 
         q_face_mask_erode_label = QLabelPopupInfo(label=L('@QFaceMerger.face_mask_erode') )

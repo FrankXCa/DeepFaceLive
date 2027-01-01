@@ -1,7 +1,6 @@
 from pathlib import Path
 
 from localization import L
-from resources.gfx import QXImageDB
 from xlib import qt as qtx
 
 from ..backend import FaceSwapDFM
@@ -12,6 +11,7 @@ from .widgets.QComboBoxCSWDynamicSingleSwitch import \
 from .widgets.QErrorCSWError import QErrorCSWError
 from .widgets.QLabelPopupInfo import QLabelPopupInfo
 from .widgets.QLabelPopupInfoCSWInfoLabel import QLabelPopupInfoCSWInfoLabel
+from .widgets.QOpenFolderButton import QOpenFolderButton
 from .widgets.QProgressBarCSWProgress import QProgressBarCSWProgress
 from .widgets.QSliderCSWNumber import QSliderCSWNumber
 from .widgets.QSpinBoxCSWNumber import QSpinBoxCSWNumber
@@ -19,11 +19,9 @@ from .widgets.QSpinBoxCSWNumber import QSpinBoxCSWNumber
 
 class QFaceSwapDFM(QBackendPanel):
     def __init__(self, backend : FaceSwapDFM, dfm_models_path : Path):
-        self._dfm_models_path = dfm_models_path
-
         cs = backend.get_control_sheet()
 
-        btn_open_folder = self.btn_open_folder = qtx.QXPushButton(image = QXImageDB.eye_outline('light gray'), tooltip_text='Reveal in Explorer', released=self._btn_open_folder_released, fixed_size=(24,22) )
+        btn_open_folder = self.btn_open_folder = QOpenFolderButton(dfm_models_path)
 
         q_device_label  = QLabelPopupInfo(label=L('@common.device'), popup_info_text=L('@common.help.device') )
         q_device        = QComboBoxCSWDynamicSingleSwitch(cs.device, reflect_state_widgets=[q_device_label])
@@ -96,7 +94,3 @@ class QFaceSwapDFM(QBackendPanel):
 
         super().__init__(backend, L('@QFaceSwapDFM.module_title'),
                          layout=qtx.QXVBoxLayout([grid_l]) )
-
-
-    def _btn_open_folder_released(self):
-        qtx.QDesktopServices.openUrl(qtx.QUrl.fromLocalFile( str(self._dfm_models_path) ))

@@ -1,11 +1,13 @@
 from pathlib import Path
 
+from localization import L
 from resources.fonts import QXFontDB
 from resources.gfx import QXImageDB
 from xlib import qt as qtx
 from xlib.mp import csw as lib_csw
 
 from .QCSWControl import QCSWControl
+from .QOpenFolderButton import open_folder
 
 
 class QPathEditCSWPaths(QCSWControl):
@@ -32,8 +34,8 @@ class QPathEditCSWPaths(QCSWControl):
                                                      released=self._on_btn_open_released,
                                                      fixed_size=(24,22) )
 
-        btn_reveal = self._btn_reveal = qtx.QXPushButton(image=QXImageDB.eye_outline(color='light gray'),
-                                                         tooltip_text='Reveal in explorer',
+        btn_reveal = self._btn_reveal = qtx.QXPushButton(image=QXImageDB.open_outline(color='light gray'),
+                                                         tooltip_text=L('@common.open_folder'),
                                                          released=self._on_btn_reveal_released,
                                                          fixed_size=(24,22) )
 
@@ -114,7 +116,7 @@ class QPathEditCSWPaths(QCSWControl):
             if dirpath.is_file():
                 dirpath = dirpath.parent
 
-            qtx.QDesktopServices.openUrl( qtx.QUrl.fromLocalFile(str(dirpath)) )
+            open_folder(self, dirpath)
 
     def on_lineedit_editingFinished(self):
         text = self._lineedit.text()

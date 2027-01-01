@@ -48,6 +48,42 @@ class Localization:
                 'ja-JP' : '選択',
                 'de-DE' : '--auswählen--'},
 
+    'common.open_folder':{
+                'en-US' : 'Open folder',
+                'ru-RU' : 'Открыть папку',
+                'zh-CN' : '打开文件夹',
+                'es-ES' : 'Abrir carpeta',
+                'it-IT' : 'Apri cartella',
+                'ja-JP' : 'フォルダーを開く',
+                'de-DE' : 'Ordner öffnen'},
+
+    'common.copy_folder_path':{
+                'en-US' : 'Copy folder path',
+                'ru-RU' : 'Копировать путь к папке',
+                'zh-CN' : '复制文件夹路径',
+                'es-ES' : 'Copiar ruta de la carpeta',
+                'it-IT' : 'Copia percorso cartella',
+                'ja-JP' : 'フォルダーのパスをコピー',
+                'de-DE' : 'Ordnerpfad kopieren'},
+
+    'common.folder_unavailable':{
+                'en-US' : 'This folder is missing or inaccessible.',
+                'ru-RU' : 'Папка не найдена или недоступна.',
+                'zh-CN' : '文件夹不存在或无法访问。',
+                'es-ES' : 'La carpeta no existe o no se puede acceder a ella.',
+                'it-IT' : 'La cartella non esiste o non è accessibile.',
+                'ja-JP' : 'フォルダーが存在しないか、アクセスできません。',
+                'de-DE' : 'Der Ordner fehlt oder ist nicht zugänglich.'},
+
+    'common.folder_read_only':{
+                'en-US' : 'Read-only view. To manage files, paste the folder path into your file manager.',
+                'ru-RU' : 'Только просмотр. Чтобы управлять файлами, вставьте путь к папке в файловый менеджер.',
+                'zh-CN' : '当前为只读视图。如需管理文件，请将文件夹路径粘贴到文件管理器的地址栏。',
+                'es-ES' : 'Vista de solo lectura. Para gestionar archivos, pega la ruta de la carpeta en el gestor de archivos.',
+                'it-IT' : 'Vista di sola lettura. Per gestire i file, incolla il percorso della cartella nel gestore di file.',
+                'ja-JP' : 'ここでは閲覧のみ可能です。ファイルを管理するには、フォルダーのパスをファイルマネージャーに貼り付けてください。',
+                'de-DE' : 'Schreibgeschützte Ansicht. Zum Verwalten der Dateien den Ordnerpfad in den Dateimanager einfügen.'},
+
     'common.device':{
                 'en-US' : 'Device',
                 'ru-RU' : 'Устройство',

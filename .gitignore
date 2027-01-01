@@ -13,6 +13,8 @@
 !/apps/
 !/apps/DeepFaceLive/
 !/apps/DeepFaceLive/backend/
+!/apps/DeepFaceLive/ui/
+!/apps/DeepFaceLive/ui/widgets/
 !/docs/
 !/docs/development/
 !/docs/guides/

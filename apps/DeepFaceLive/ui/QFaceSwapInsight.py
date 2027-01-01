@@ -9,6 +9,7 @@ from .widgets.QBackendPanel import QBackendPanel
 from .widgets.QComboBoxCSWDynamicSingleSwitch import \
     QComboBoxCSWDynamicSingleSwitch
 from .widgets.QLabelPopupInfo import QLabelPopupInfo
+from .widgets.QOpenFolderButton import QOpenFolderButton
 from .widgets.QSliderCSWNumber import QSliderCSWNumber
 from .widgets.QSpinBoxCSWNumber import QSpinBoxCSWNumber
 from .widgets.QXPushButtonCSWSignal import QXPushButtonCSWSignal
@@ -16,11 +17,9 @@ from .widgets.QXPushButtonCSWSignal import QXPushButtonCSWSignal
 
 class QFaceSwapInsight(QBackendPanel):
     def __init__(self, backend : FaceSwapInsight, faces_path : Path):
-        self._faces_path = faces_path
-
         cs = backend.get_control_sheet()
 
-        btn_open_folder = self.btn_open_folder = qtx.QXPushButton(image = QXImageDB.eye_outline('light gray'), tooltip_text='Reveal in Explorer', released=self._btn_open_folder_released, fixed_size=(24,22) )
+        btn_open_folder = self.btn_open_folder = QOpenFolderButton(faces_path)
 
         q_device_label  = QLabelPopupInfo(label=L('@common.device'), popup_info_text=L('@common.help.device') )
         q_device        = QComboBoxCSWDynamicSingleSwitch(cs.device, reflect_state_widgets=[q_device_label])
@@ -66,6 +65,3 @@ class QFaceSwapInsight(QBackendPanel):
 
         super().__init__(backend, L('@QFaceSwapInsight.module_title'),
                          layout=qtx.QXVBoxLayout([grid_l]) )
-
-    def _btn_open_folder_released(self):
-        qtx.QDesktopServices.openUrl(qtx.QUrl.fromLocalFile( str(self._faces_path) ))
