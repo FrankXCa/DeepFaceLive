@@ -37,6 +37,7 @@ class TorchMerger:
                             and appargs.get_arg_bool('DFM_CUDA_GRAPH'))
         self._previous = self._graph_key = self._graph = None
         self.occlusion = None
+        self._visibility_stream = self._visibility_key = self._visibility_graph = None
 
     def set_occlusion(self, path):
         if path == (self.occlusion.path if self.occlusion is not None else None):
@@ -44,17 +45,42 @@ class TorchMerger:
         from .occlusion import OcclusionMask
         # Replay retains the chosen network and its weights.
         self._previous = self._graph_key = self._graph = None
+        self._visibility_key = self._visibility_graph = None
         self.occlusion = OcclusionMask(path, self.device) if path else None
 
-    def _layers(self, state, resolution, aligned, source, landmarks, swapped, celeb, replay):
+    @torch.inference_mode()
+    def start_occlusion(self, aligned):
+        """Run the current frame's occlusion model on a separate CUDA stream."""
+        if self.occlusion is None or not self._can_replay or aligned is None:
+            return aligned, None
+
+        def infer(base):
+            return base, self.occlusion(base)
+
+        key = (aligned.shape, aligned.dtype)
+        try:
+            if self._visibility_stream is None:
+                self._visibility_stream = torch.cuda.Stream(device=self.device)
+            with torch.cuda.stream(self._visibility_stream):
+                image = im.upload(aligned, self.device)
+                if key != self._visibility_key:
+                    self._visibility_graph = capture_cuda_graph(infer, (image,), stream=self._visibility_stream)
+                    self._visibility_key = key
+                return self._visibility_graph(image)
+        except RuntimeError as error:
+            self._can_replay = False
+            warnings.warn(f'Occlusion replay unavailable, using inline Torch: {error}', RuntimeWarning)
+            return aligned, None
+
+    def _layers(self, state, resolution, aligned, source, landmarks, swapped, celeb, replay, visibility=None):
         device, cpu = self.device, self.opencv
         placement = (state.face_x_offset, state.face_y_offset, state.face_scale) if self.occlusion else None
 
         def prepare(target, base, src, dst, points=None):
             _, mask = masks(state, resolution, src, dst, points, device, cpu)
             face = im.from_image(target, device)
-            visible = None
-            if self.occlusion is not None:
+            visible = visibility
+            if self.occlusion is not None and visible is None:
                 base = im.upload(base, device)
                 visible = self.occlusion(base)
             if state.color_transfer == 'rct':
@@ -72,6 +98,8 @@ class TorchMerger:
                 mask = torch.minimum(mask, visible)
             return mask, face
 
+        if visibility is not None:
+            torch.cuda.current_stream(device).wait_stream(self._visibility_stream)
         if not (replay and self._can_replay) or aligned is None or source is None or celeb is None:
             return prepare(swapped, aligned, source, celeb, landmarks)
 
@@ -79,7 +107,10 @@ class TorchMerger:
         if state.face_mask_lmrks:
             images.append(landmarks)
         inputs = [im.upload(image, device) for image in images]
-        key = (resolution, state.face_mask_source, state.face_mask_celeb, state.face_mask_lmrks,
+        # Captured visibility lives in a fixed output buffer of the mask graph.
+        # Retain that graph and recapture if the buffer is replaced.
+        mask_graph = self._visibility_graph if visibility is not None else None
+        key = (mask_graph, resolution, state.face_mask_source, state.face_mask_celeb, state.face_mask_lmrks,
                state.face_mask_erode, state.face_mask_blur, state.color_transfer, placement,
                tuple((x.shape, x.stride(), x.dtype) for x in inputs))
 
@@ -104,14 +135,14 @@ class TorchMerger:
     @torch.inference_mode()
     def merge(self, state, frame, resolution, aligned, source_mask, landmarks_mask,
               swapped, celeb_mask, matrix, width, height, do_color_compression, *,
-              output_uint8=False, round_uint8=False):
+              output_uint8=False, round_uint8=False, visibility=None):
         device, cpu = self.device, self.opencv
         # Only the last face can be quantized. Intermediate merges need floats.
         as_bytes = output_uint8 and do_color_compression and device.type == 'cuda' and not torch.version.hip
         direct = (as_bytes and state.interpolation == 'bilinear' and frame.dtype == np.uint8
                   and frame.shape == (height, width, 3))
         mask, face = self._layers(state, resolution, aligned, source_mask, landmarks_mask,
-                                  swapped, celeb_mask, direct)
+                                  swapped, celeb_mask, direct, visibility)
         size = height, width
         if state.interpolation == 'bilinear':
             # The same grid works for DFM masks and the three-channel Insight masks.

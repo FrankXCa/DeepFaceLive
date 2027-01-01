@@ -26,8 +26,8 @@ def _merge_args(state, fsi, frame, aligned, source, landmarks, face, celeb, last
             mat.to_exact_mat(w, h, width, height), width, height, last)
 
 
-def _torch_merge(merger, state, fmt, args):
-    return merger.merge(state, *args, output_uint8=fmt != MergedFrameFormat.FLOAT32,
+def _torch_merge(merger, state, fmt, args, *, visibility=None):
+    return merger.merge(state, *args, visibility=visibility, output_uint8=fmt != MergedFrameFormat.FLOAT32,
                         round_uint8=fmt == MergedFrameFormat.UINT8_ROUNDED)
 
 
@@ -81,13 +81,21 @@ class DFMMerger:
             return None
 
         def merge(source, face, celeb):
+            # Only XSeg benefits consistently from overlapping the queued DFM
+            # and the background copy. Keep the lighter mask in the merge graph.
+            prepared = None
+            if path is not None and self.merger.occlusion.xseg:
+                prepared = self.merger.start_occlusion(bcd.get_image(fsi.face_align_image_name))
             frame = self._read_frame(bcd)
-            aligned = bcd.get_image(fsi.face_align_image_name)
+            if prepared is None:
+                aligned, visibility = bcd.get_image(fsi.face_align_image_name), None
+            else:
+                aligned, visibility = prepared
             landmarks = bcd.get_image(fsi.face_align_lmrks_mask_name)
             if frame is None or aligned is None:
                 return
             args = _merge_args(state, fsi, frame, aligned, source, landmarks, face, celeb, True)
-            result = _torch_merge(self.merger, state, fmt, args)
+            result = _torch_merge(self.merger, state, fmt, args, visibility=visibility)
             bcd.set_image(f'{bcd.get_frame_image_name()}_merged', result)
             bcd.merge_revision = revision
 
