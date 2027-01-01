@@ -2,6 +2,7 @@
 
 from dataclasses import dataclass
 from importlib.util import find_spec
+from pathlib import Path
 
 from xlib import appargs, onnxruntime as ort
 
@@ -72,12 +73,16 @@ def available_device_families(disable_torch):
     return {'CPU'} | {family for d in devices if (family := device_family(d))}
 
 
-def configure_torch_cache(root):
-    """Keep TorchInductor's per-user cache name out of the working directory."""
+def cache_dir(root=Path(__file__).resolve().parents[1]):
     # The portable Windows launcher lives above _internal/DeepFaceLive.
     if root.parent.name == '_internal' and root.name == 'DeepFaceLive':
         root = root.parent.parent
-    appargs.set_arg_str('TORCHINDUCTOR_CACHE_DIR', str(root / '.cache' / 'torchinductor'))
+    return root / '.cache'
+
+
+def configure_torch_cache(root):
+    """Keep TorchInductor's per-user cache name out of the working directory."""
+    appargs.set_arg_str('TORCHINDUCTOR_CACHE_DIR', str(cache_dir(root) / 'torchinductor'))
 
 
 def configure_launch(device, disable_torch):

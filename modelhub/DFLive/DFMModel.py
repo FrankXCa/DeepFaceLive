@@ -104,6 +104,15 @@ class DFMModel:
     def has_morph_value(self) -> bool:
         return self._morph_input is not None
 
+    def can_use_tensorrt(self):
+        return getattr(self._sess, 'supports_tensorrt', False)
+
+    def enable_tensorrt(self, cancel=None):
+        """Switch this model only after TensorRT matches its native Torch outputs."""
+        if not self.can_use_tensorrt():
+            raise ValueError('TensorRT requires a DFM on an NVIDIA Torch device')
+        self._sess.enable_tensorrt(self._model_path, cancel)
+
     def convert(self, img, morph_factor=0.75, *, two_pass=False, on_device=None):
         """Return NHWC face, celebrity mask and source mask at the input size and dtype."""
         ip = ImageProcessor(img)

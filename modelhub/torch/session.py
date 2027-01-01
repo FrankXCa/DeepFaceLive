@@ -88,11 +88,14 @@ class TorchSession:
     def __init__(self, path, spec):
         path = Path(path)
         self.device = torch_device(spec)
+        self._dfm_engine = self._dfm_digest = None
         if path.name in NATIVE_DETECTORS:
             net, names = _detector(path.stem)
             self.inputs = [TensorInfo('in', (0, 3, 0, 0))]
         else:
             data = load_checkpoint(path)
+            if path.suffix.lower() == '.dfm':
+                self._dfm_digest = data.get('sha256')
             self.inputs = [TensorInfo(*entry) for entry in data['inputs']]
             names = data['outputs']
             net = build_module(data)
@@ -109,9 +112,23 @@ class TorchSession:
         self._replay_shape = _REPLAY_SHAPES.get(path.name) if appargs.get_arg_str('DFL_DEVICE') == 'NVIDIA' else None
         nvidia = self.device.type == 'cuda' and not torch.version.hip
         self.dfm_byte_input = self._is_dfm and nvidia
+        self.supports_tensorrt = self.dfm_byte_input and self._dfm_digest is not None
         use_graphs = (nvidia and appargs.get_arg_bool('DFM_CUDA_GRAPH')
                       and (self._is_dfm or self._replay_shape is not None))
         self._cuda_graphs = {} if use_graphs else None
+
+    @torch.inference_mode()
+    def enable_tensorrt(self, path, cancel=None):
+        if not self.supports_tensorrt:
+            raise ValueError('TensorRT is unavailable for this session')
+        if self._dfm_engine is None:
+            from .dfm_tensorrt import TensorRTDFM
+            with torch.cuda.device(self.device):
+                self._dfm_engine = TensorRTDFM(path, self._dfm_digest, self, cancel)
+                # Release the Torch model only after the engine passes validation.
+                self.net = self._cuda_graphs = None
+                self._subgraphs.clear()
+                torch.cuda.empty_cache()
 
     def get_inputs(self):
         return self.inputs
@@ -124,6 +141,8 @@ class TorchSession:
                 for item in self.inputs]
 
     def _forward(self, requested, args):
+        if self._dfm_engine is not None:
+            return self._dfm_engine(requested, args)
         net = self.net
         if requested != self._output_names:
             if not isinstance(net, torch.fx.GraphModule):
