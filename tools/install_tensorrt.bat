@@ -16,7 +16,7 @@ set "TEMP=%CD%\.cache"
 if not exist "%TEMP%\" mkdir "%TEMP%" || goto failed
 set "TMP=%TEMP%"
 set "TMPDIR=%TEMP%"
-"%PY%" -I -B -m pip --isolated install --disable-pip-version-check --no-cache-dir --no-deps --no-compile -r requirements-tensorrt.txt
+"%PY%" -I -B -X utf8 -m pip --isolated install --disable-pip-version-check --no-cache-dir --no-deps --no-compile -r requirements-tensorrt.txt
 if errorlevel 1 goto failed
 echo Installed. Start DeepFaceLive and select TensorRT FP32 in Face swap (DFM).
 pause
