@@ -1,0 +1,12 @@
+# Optional DFM acceleration for the CPython 3.13 x86-64 CUDA 13 runtime.
+# NVIDIA distributes the library wheels separately from the Python bindings.
+--extra-index-url https://pypi.nvidia.com
+--only-binary=:all:
+--require-hashes
+
+tensorrt-cu13-bindings==11.5.0.63 \
+    --hash=sha256:7848584b512fac83419de39071ceb16efcfac9706e0909607892e1207a137ef6 \
+    --hash=sha256:30a6be939e66418e3ad494f76eb07a4e91e52d4e553b988d650d67e2e8d78c22
+tensorrt-cu13-libs==11.5.0.63 \
+    --hash=sha256:d656f2e523e822993915ef8d7b70557afab69182f19315ddc8c326eacef2d645 \
+    --hash=sha256:56f4b6764cf86ed22202234b7a89d22a6b817493ab76f0c9d1a8d55d8497efdc

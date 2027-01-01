@@ -42,6 +42,7 @@
 !/tools/
 !/tools/parity/
 !/tools/*.ps1
+!/tools/install_tensorrt.bat
 !/modelhub/
 !/modelhub/torch/
 !/xlib/
