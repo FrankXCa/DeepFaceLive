@@ -1,4 +1,7 @@
+import atexit
+import hashlib
 import io
+import tempfile
 import threading
 import urllib.request
 from pathlib import Path
@@ -6,94 +9,84 @@ from typing import Union
 
 
 class ThreadFileDownloader:
-    """
-    FileDownloader using sub thread
+    """Download in the background and optionally verify SHA-256 before publishing."""
 
-     url            str
-
-     savepath(None) str,Path
-
-
-    Use .get_error() to check the error
-    """
-
-    def __init__(self, url, savepath : Union[str, Path] = None):
-        if savepath is not None:
-            savepath = Path(savepath)
-            self._partpath = savepath.parent / ( savepath.name + '.part' )
-        else:
-            self._partpath = None
-        self._savepath = savepath
-
+    def __init__(self, url, savepath: Union[str, Path] = None, *, sha256=None):
+        self._savepath = Path(savepath) if savepath is not None else None
         self._url = url
+        self._sha256 = sha256
         self._error = None
-        self._file_size = None
-        self._file_size_dl = None
+        self._progress = 0.0
+        self._cancelled = False
         self._bytes = None
 
         threading.Thread(target=self._thread, daemon=True).start()
 
+    def cancel(self):
+        self._cancelled = True
 
     def get_progress(self) -> float:
-        """
-        return progress of downloading as [0.0...100.0] value
-        where 100.0 mean download is completed
-        """
-        if self._file_size is None or self._file_size_dl is None:
-            return 0.0
-
-        return (self._file_size_dl / self._file_size) * 100.0
+        """100 means the file has been checked and is ready for use."""
+        return self._progress
 
     def get_bytes(self) -> bytes:
-        """
-        return bytes of downloaded file if savepath is not defined
-        """
+        """Return the completed download when no save path was supplied."""
         return self._bytes
 
     def get_error(self) -> Union[str, None]:
-        """
-        returns error string or None if no error
-        """
         return self._error
+
+    def _download(self, f):
+        digest = hashlib.sha256() if self._sha256 else None
+        with urllib.request.urlopen(self._url, timeout=30) as response:
+            size = int(response.headers.get('Content-Length') or 0)
+            received = 0
+            while not self._cancelled:
+                buffer = response.read(128 * 1024)
+                if self._cancelled or not buffer:
+                    break
+                received += len(buffer)
+                if size and received > size:
+                    raise IOError('Unexpected download size')
+                f.write(buffer)
+                if digest is not None:
+                    digest.update(buffer)
+                if size:
+                    self._progress = min(99.0, received * 100.0 / size)
+
+        if self._cancelled:
+            return
+        if not received or (size and received != size):
+            raise IOError('Incomplete download')
+        if digest is not None and digest.hexdigest() != self._sha256:
+            raise IOError('Download checksum mismatch')
 
     def _thread(self):
         try:
-            url_req = urllib.request.urlopen(self._url)
-            file_size = self._file_size = int( url_req.getheader('content-length') )
-            self._file_size_dl = 0
-            savepath = self._savepath
-            partpath = self._partpath
-
-            if partpath is not None:
-                if partpath.exists():
-                    partpath.unlink()
-                f = open(partpath, 'wb')
+            path = self._savepath
+            if path is None:
+                with io.BytesIO() as f:
+                    self._download(f)
+                    if self._cancelled:
+                        return
+                    self._bytes = f.getvalue()
             else:
-                f = io.BytesIO()
-
-            while url_req is not None:
-                buffer = url_req.read(8192)
-                if not buffer:
-                    break
-
-                f.write(buffer)
-
-                new_file_size_dl = self._file_size_dl + len(buffer)
-
-                if new_file_size_dl >= file_size:
-                    if partpath is not None:
-                        f.close()
-                        if savepath.exists():
-                            savepath.unlink()
-                        partpath.rename(savepath)
-                    else:
-                        self._bytes = f.getvalue()
-                        f.close()
-                    url_req.close()
-                    url_req = None
-
-                self._file_size_dl = new_file_size_dl
-
-
+                # A cancelled selection and its retry can overlap. Give each
+                # transfer its own staging area on the destination filesystem.
+                with tempfile.TemporaryDirectory(dir=path.parent) as folder:
+                    part = Path(folder) / path.name
+                    with part.open('wb') as f:
+                        # At shutdown a daemon may still be waiting for the network.
+                        # On Windows the file must close before folder cleanup.
+                        atexit.register(f.close)
+                        try:
+                            self._download(f)
+                        finally:
+                            atexit.unregister(f.close)
+                    if self._cancelled:
+                        return
+                    if not path.exists():
+                        part.replace(path)
+            self._progress = 100.0
         except Exception as e:
             self._error = str(e)

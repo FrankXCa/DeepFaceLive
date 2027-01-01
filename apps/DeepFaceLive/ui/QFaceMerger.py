@@ -8,6 +8,7 @@ from .widgets.QComboBoxCSWDynamicSingleSwitch import \
     QComboBoxCSWDynamicSingleSwitch
 from .widgets.QErrorCSWError import QErrorCSWError
 from .widgets.QLabelPopupInfo import QLabelPopupInfo
+from .widgets.QProgressBarCSWProgress import QProgressBarCSWProgress
 from .widgets.QSliderCSWNumber import QSliderCSWNumber
 from .widgets.QSpinBoxCSWNumber import QSpinBoxCSWNumber
 
@@ -78,6 +79,8 @@ class QFaceMerger(QBackendPanel):
         row += 1
         grid_l.addWidget(q_occlusion_label, row, 0, alignment=qtx.AlignRight | qtx.AlignVCenter)
         grid_l.addLayout(qtx.QXHBoxLayout([q_occlusion, 2, q_folder]), row, 1)
+        row += 1
+        grid_l.addWidget(QProgressBarCSWProgress(cs.occlusion_progress), row, 0, 1, 2)
         row += 1
         grid_l.addWidget(QErrorCSWError(cs.occlusion_error), row, 0, 1, 2)
         row += 1

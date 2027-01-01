@@ -119,6 +119,7 @@ class FaceMergerWorker(BackendWorker):
         self.out_merged_frame = None
         self.merge_settings = merge_settings
         self.occlusion_models_path = occlusion_models_path
+        self._occlusion_download = None
         self._last_settings = None
         if merge_settings is not None:
             merge_settings.write(None)
@@ -252,6 +253,24 @@ class FaceMergerWorker(BackendWorker):
         self.reemit_frame_signal.send()
 
     def on_cs_occlusion(self, idx, name):
+        cs = self.get_control_sheet()
+        if self._occlusion_download is not None:
+            self._occlusion_download.cancel()
+            self._occlusion_download = None
+            cs.occlusion_progress.disable()
+        cs.occlusion_error.set_error(None)
+        if name and not (self.occlusion_models_path / name).exists():
+            from modelhub.torch.occlusion import download_mask
+            # Continue merging without a mask until the selected file is ready.
+            self._apply_occlusion(None)
+            self._occlusion_download = download_mask(self.occlusion_models_path / name)
+            cs.occlusion_progress.enable()
+            cs.occlusion_progress.set_config(lib_csw.Progress.Config(title='@FaceSwapDFM.downloading_model'))
+            cs.occlusion_progress.set_progress(0)
+        else:
+            self._apply_occlusion(name)
+
+    def _apply_occlusion(self, name):
         state, cs = self.get_state(), self.get_control_sheet()
         try:
             self.torch_merger.set_occlusion(self.occlusion_models_path / name if name else None)
@@ -260,10 +279,22 @@ class FaceMergerWorker(BackendWorker):
             cs.occlusion.unselect()
             cs.occlusion_error.set_error(L('@QFaceMerger.occlusion_error').format(name))
             return
-        cs.occlusion_error.set_error(None)
         state.occlusion = name
         self.save_state()
         self.reemit_frame_signal.send()
+
+    def _poll_occlusion_download(self, cs):
+        download = self._occlusion_download
+        name = cs.occlusion.get_selected_choice()
+        if download.get_error() is not None:
+            cs.occlusion.unselect()
+            cs.occlusion_error.set_error(L('@QFaceMerger.download_error').format(name))
+        elif download.get_progress() == 100:
+            self._occlusion_download = None
+            cs.occlusion_progress.disable()
+            self._apply_occlusion(name)
+        else:
+            cs.occlusion_progress.set_progress(download.get_progress())
 
     def on_cs_mask_erode(self, face_mask_erode):
         state, cs = self.get_state(), self.get_control_sheet()
@@ -429,11 +460,16 @@ class FaceMergerWorker(BackendWorker):
         return eligible and bcd.merge_revision == self.merge_settings.get_write_id()
 
     def on_stop(self):
+        if self._occlusion_download is not None:
+            self._occlusion_download.cancel()
         if self.merge_settings is not None:
             self.merge_settings.write(None)
 
     def on_tick(self):
         state, cs = self.get_state(), self.get_control_sheet()
+
+        if self._occlusion_download is not None:
+            self._poll_occlusion_download(cs)
 
         if self.can_process_frame():
             self.start_profile_timing()
@@ -508,6 +544,7 @@ class Sheet:
             self.face_mask_celeb = lib_csw.Flag.Client()
             self.face_mask_lmrks = lib_csw.Flag.Client()
             self.occlusion = lib_csw.DynamicSingleSwitch.Client()
+            self.occlusion_progress = lib_csw.Progress.Client()
             self.occlusion_error = lib_csw.Error.Client()
 
             self.face_mask_x_offset = lib_csw.Number.Client()
@@ -531,6 +568,7 @@ class Sheet:
             self.face_mask_celeb = lib_csw.Flag.Host()
             self.face_mask_lmrks = lib_csw.Flag.Host()
             self.occlusion = lib_csw.DynamicSingleSwitch.Host()
+            self.occlusion_progress = lib_csw.Progress.Host()
             self.occlusion_error = lib_csw.Error.Host()
 
             self.face_mask_erode = lib_csw.Number.Host()

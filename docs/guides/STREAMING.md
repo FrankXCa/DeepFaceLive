@@ -29,11 +29,11 @@ with a sample video before going live.
 
 1. Select a **Torch** device in **Face merger**. If the control is missing,
    restart with **Disable Torch** unchecked.
-2. Click the eye button beside **Occlusion** to open
-   `userdata/occlusion_models/`. Pick one model below and download its file
-   into that folder. Keep the exact filename, including lowercase letters.
-3. Select the matching option under **Occlusion**. Check **Merged frame**
-   as an object enters and leaves the face. The app saves your selection.
+2. Choose **Occluder** or **XSeg 2** under **Occlusion**. If the file is
+   missing, DeepFaceLive downloads it from Hugging Face and checks its SHA-256
+   checksum. The swap continues without occlusion protection during the download.
+3. Once the model loads, check **Merged frame** as an object enters and
+   leaves the face. The app saves your selection and reuses the file offline.
 
 | Option | File | When to try it |
 | --- | --- | --- |
@@ -41,10 +41,13 @@ with a sample video before going live.
 | **Occluder** | [`occluder.onnx`](https://huggingface.co/OwlMaster/AllFilesRope/blob/d783e61585b3d83a85c91ca8a3b299e8ade94d72/occluder.onnx) | Start here for microphones, props and glasses frames. |
 | **XSeg 2** | [`xseg_2.onnx`](https://huggingface.co/facefusion/models-3.1.0/blob/c9e3a503d8e84e91c5cd89ee2d510fe5e793e570/xseg_2.onnx) | Try this if fingers still disappear over your face. |
 
-DeepFaceLive does not bundle or download either model. Check the model terms
-before use. If a file fails to load, the control returns to **Off**. Check
-the filename and make sure the download finished, then select the option
-again. The ONNX parser reads the file and PyTorch runs the model.
+Check the model terms before use. For offline setup, place the file linked
+above in `userdata/occlusion_models/` with its exact filename, then select the model.
+The ONNX parser reads the file and PyTorch runs the model.
+
+If a download fails, the control returns to **Off**. Select the model again
+to retry. If an existing file fails to load, move it out of the folder first.
+DeepFaceLive leaves existing files in place.
 
 The model runs once per swapped face. Watch the frame rate, especially
 with several faces. Thin eyeglass frames, transparent objects and fingers

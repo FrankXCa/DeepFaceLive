@@ -1160,22 +1160,31 @@ class Localization:
                 'de-DE' : 'Aus'},
 
     'QFaceMerger.help.occlusion':{
-                'en-US' : 'Keep objects in front of the face visible. Open the folder to add occluder.onnx or xseg_2.onnx. Try XSeg 2 for hands.',
-                'ru-RU' : 'Сохраняет объекты перед лицом. Откройте папку и добавьте occluder.onnx или xseg_2.onnx. Для рук попробуйте XSeg 2.',
-                'zh-CN' : '保留遮挡面部的物体。打开文件夹，放入 occluder.onnx 或 xseg_2.onnx。手部遮挡可尝试 XSeg 2。',
-                'es-ES' : 'Conserva los objetos que tapan la cara. Abre la carpeta y añade occluder.onnx o xseg_2.onnx. Prueba XSeg 2 para las manos.',
-                'it-IT' : 'Mantiene visibili gli oggetti davanti al viso. Apri la cartella e aggiungi occluder.onnx o xseg_2.onnx. Per le mani prova XSeg 2.',
-                'ja-JP' : '顔の手前にある物体を残します。フォルダーに occluder.onnx または xseg_2.onnx を追加してください。手には XSeg 2 をお試しください。',
-                'de-DE' : 'Erhält Objekte vor dem Gesicht. Öffne den Ordner und füge occluder.onnx oder xseg_2.onnx hinzu. Probiere XSeg 2 für Hände.'},
+                'en-US' : 'Keep objects in front of the face visible. Missing models download from Hugging Face when selected. Try XSeg 2 for hands.',
+                'ru-RU' : 'Сохраняет объекты перед лицом. При выборе недостающая модель загружается с Hugging Face. Для рук попробуйте XSeg 2.',
+                'zh-CN' : '保留遮挡面部的物体。选择本地没有的模型时会自动从 Hugging Face 下载。手部遮挡可尝试 XSeg 2。',
+                'es-ES' : 'Conserva los objetos que tapan la cara. Si falta el modelo, se descarga de Hugging Face al seleccionarlo. Prueba XSeg 2 para las manos.',
+                'it-IT' : 'Mantiene visibili gli oggetti davanti al viso. Se manca il modello, viene scaricato da Hugging Face quando lo selezioni. Per le mani prova XSeg 2.',
+                'ja-JP' : '顔の手前にある物体を残します。未取得のモデルを選ぶと Hugging Face からダウンロードします。手には XSeg 2 をお試しください。',
+                'de-DE' : 'Erhält Objekte vor dem Gesicht. Fehlende Modelle werden bei der Auswahl von Hugging Face heruntergeladen. Probiere XSeg 2 für Hände.'},
+
+    'QFaceMerger.download_error':{
+                'en-US' : 'Could not download {}. Select it again to retry or add the file to the model folder.',
+                'ru-RU' : 'Не удалось скачать {}. Выберите модель ещё раз или добавьте файл в папку моделей.',
+                'zh-CN' : '无法下载 {}。请重新选择以重试，或将文件放入模型文件夹。',
+                'es-ES' : 'No se pudo descargar {}. Vuelve a seleccionarlo o añade el archivo a la carpeta de modelos.',
+                'it-IT' : 'Download di {} non riuscito. Seleziona di nuovo il modello o aggiungi il file alla cartella dei modelli.',
+                'ja-JP' : '{} をダウンロードできません。再度選択するか、モデルフォルダーにファイルを追加してください。',
+                'de-DE' : '{} konnte nicht heruntergeladen werden. Erneut auswählen oder die Datei in den Modellordner legen.'},
 
     'QFaceMerger.occlusion_error':{
-                'en-US' : 'Could not load {}. Check the model folder and select it again.',
-                'ru-RU' : 'Не удалось загрузить {}. Проверьте папку моделей и выберите модель ещё раз.',
-                'zh-CN' : '无法加载 {}。请检查模型文件夹后重新选择。',
-                'es-ES' : 'No se pudo cargar {}. Revisa la carpeta de modelos y vuelve a seleccionarlo.',
-                'it-IT' : 'Impossibile caricare {}. Controlla la cartella dei modelli e riprova.',
-                'ja-JP' : '{} を読み込めません。モデルフォルダーを確認し、選び直してください。',
-                'de-DE' : '{} konnte nicht geladen werden. Modellordner prüfen und Modell erneut auswählen.'},
+                'en-US' : 'Could not load {}. To download a fresh copy, move the file out of the model folder and select the model again.',
+                'ru-RU' : 'Не удалось загрузить {}. Чтобы скачать новую копию, переместите файл из папки моделей и выберите модель ещё раз.',
+                'zh-CN' : '无法加载 {}。如需重新下载，请将文件移出模型文件夹，然后重新选择该模型。',
+                'es-ES' : 'No se pudo cargar {}. Para descargar otra copia, mueve el archivo fuera de la carpeta de modelos y selecciona el modelo de nuevo.',
+                'it-IT' : 'Impossibile caricare {}. Per scaricare una nuova copia, sposta il file fuori dalla cartella dei modelli e seleziona di nuovo il modello.',
+                'ja-JP' : '{} を読み込めません。再ダウンロードするには、ファイルをモデルフォルダーの外に移動してからモデルを選び直してください。',
+                'de-DE' : '{} konnte nicht geladen werden. Zum erneuten Herunterladen die Datei aus dem Modellordner verschieben und das Modell erneut auswählen.'},
 
     'QFaceMerger.face_mask_erode':{
                 'en-US' : 'Face mask erode',

@@ -10,6 +10,28 @@ from .graph import build_module
 from .importer import import_model
 
 
+# Pin the exact exports whose layouts and normalization are handled below.
+_SOURCES = {
+    'occluder.onnx': (
+        'https://huggingface.co/OwlMaster/AllFilesRope/resolve/'
+        'd783e61585b3d83a85c91ca8a3b299e8ade94d72/occluder.onnx',
+        '79f5c2edf10b83458693d122dd51488b210fb80c059c5d56347a047710d44a78',
+    ),
+    'xseg_2.onnx': (
+        'https://huggingface.co/facefusion/models-3.1.0/resolve/'
+        'c9e3a503d8e84e91c5cd89ee2d510fe5e793e570/xseg_2.onnx',
+        'cd9a0879eaf43841d765472cf1f8c330dbf9dcb03da0eace93e95f3bcc399042',
+    ),
+}
+
+
+def download_mask(path):
+    from xlib.net import ThreadFileDownloader
+
+    url, sha256 = _SOURCES[path.name]
+    return ThreadFileDownloader(url, path, sha256=sha256)
+
+
 def _xseg_normalization(x, eps, scale, bias, threshold):
     """Filter response normalization and threshold in the exported graph."""
     power = torch.mean(torch.mul(x, x), dim=(2, 3), keepdim=True)
