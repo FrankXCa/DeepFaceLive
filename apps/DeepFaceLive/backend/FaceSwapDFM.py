@@ -1,3 +1,4 @@
+import gc
 from importlib.util import find_spec
 from pathlib import Path
 import sys
@@ -148,6 +149,13 @@ class FaceSwapDFMWorker(BackendWorker):
         cs.device.enable()
         cs.model.enable()
         self.save_state()
+        self._reemit_after_load()
+
+    def _reemit_after_load(self):
+        # Loading a CUDA DFM on Linux can leave a full collection due during
+        # streaming. Collect once after the chosen engine finishes setup.
+        if sys.platform == 'linux' and self._engine_job is None and self.dfm_model.can_use_tensorrt():
+            gc.collect()
         self.reemit_frame_signal.send()
 
     def on_stop(self):
@@ -351,7 +359,7 @@ class FaceSwapDFMWorker(BackendWorker):
                 cs.two_pass.set_flag(state.model_state.two_pass if state.model_state.two_pass is not None else False)
 
                 self.set_busy(False)
-                self.reemit_frame_signal.send()
+                self._reemit_after_load()
 
             elif events.new_status_error:
                 self.set_busy(False)
