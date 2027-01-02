@@ -51,7 +51,9 @@ def test_portable_folder_uses_only_bundled_models(tmp_path, monkeypatch):
         assert files == {'DeepFaceLive.bat', 'LICENSE', '_internal/DeepFaceLive/main.py',
                          '_internal/DeepFaceLive/apps/app.py', '_internal/DeepFaceLive/modelhub/net.onnx',
                          'userdata/samples/test.mp4', 'userdata/animatables/face.png'}
-        assert 'Release folder/userdata/dfm_models/' in archive.namelist()
+        assert 'Release folder/userdata/models/dfm/' in archive.namelist()
+        assert 'Release folder/userdata/models/occlusion/' in archive.namelist()
+        assert 'Release folder/userdata/models/rt/' not in archive.namelist()
         assert archive.read('Release folder/_internal/DeepFaceLive/modelhub/net.onnx') == (
             b'modelhub/net.onnx.part0modelhub/net.onnx.part1')
     with pytest.raises(FileExistsError):

@@ -41,14 +41,21 @@ they are available. You can also supply a trusted local file.
 
 | File | Default folder |
 | --- | --- |
-| DFM model | `userdata/dfm_models/` |
-| Optional [occlusion model](guides/STREAMING.md#keep-hands-and-objects-visible) | `userdata/occlusion_models/` |
+| DFM model | `userdata/models/dfm/` |
+| Optional [occlusion model](guides/STREAMING.md#keep-hands-and-objects-visible) | `userdata/models/occlusion/` |
 | JPG or PNG for Insight or Face animator | `userdata/animatables/` |
 | Bundled sample videos | `userdata/samples/` |
 
 If you use [another workspace](INSTALLATION.md#command-line-options),
 put the files in its corresponding folders. Restart after adding a DFM.
+Earlier [model folders](INSTALLATION.md#model-folders) still work.
 For unsupported model operations, see [model compatibility](MODEL_COMPATIBILITY.md).
+
+### What is `userdata/models/rt/`?
+
+DeepFaceLive creates it when you first build a [TensorRT engine](INSTALLATION.md#optional-tensorrt-for-nvidia).
+Keep the original `.dfm` in its model folder. You can skip `models/rt/` when
+backing up your workspace. Let each machine build its own engines.
 
 ### Why is the face blurry or poorly aligned?
 

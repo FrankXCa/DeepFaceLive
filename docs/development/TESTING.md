@@ -20,7 +20,7 @@ $python = '.\.venv-modernization\Scripts\python.exe'
 & $python tools/smoke_test.py --stage S6 --torch-pipeline cuda --route animator --out .smoke_out/animator
 ```
 
-For the DFM route, place a test model in `.smoke_userdata/dfm_models/` and
+For the DFM route, place a test model in `.smoke_userdata/models/dfm/` and
 use `--route dfm` with a separate output directory. Keep the test workspace
 separate from live application settings.
 

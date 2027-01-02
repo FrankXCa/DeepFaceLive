@@ -73,7 +73,7 @@ next to the launcher. You can use the bundled samples right away.
 | Mode | What it does | What you need |
 | --- | --- | --- |
 | [Face swap (Insight)](docs/examples/README.md#single-photo-swap) | Swap faces from one photo without training. | JPG or PNG in `userdata/animatables/` |
-| [Face swap (DFM)](docs/examples/README.md#dfm-models) | Use a trained [DeepFaceLab](https://github.com/iperov/DeepFaceLab) model. | `.dfm` in `userdata/dfm_models/` |
+| [Face swap (DFM)](docs/examples/README.md#dfm-models) | Use a trained [DeepFaceLab](https://github.com/iperov/DeepFaceLab) model. | `.dfm` in `userdata/models/dfm/` |
 | [Face animator](docs/examples/README.md#face-animator) | Animate a portrait with your expressions and head movements. | JPG or PNG in `userdata/animatables/` |
 
 Browse the [original model gallery](docs/examples/README.md) for 30 portraits
@@ -161,7 +161,7 @@ DeepFaceLive/
 ├── tools/                  Installers, model conversion and diagnostics
 ├── tests/                  Automated tests and comparison fixtures
 ├── .runtime/               Python and packages installed by the Windows launcher
-├── .cache/                 FFmpeg, setup files and local Torch and TensorRT caches
+├── .cache/                 FFmpeg, setup files and the TorchInductor cache
 └── userdata/               Local workspace created on first launch
 ```
 
@@ -171,17 +171,22 @@ For development, see the [architecture](docs/development/ARCHITECTURE.md),
 
 ### `userdata/` workspace
 
-Git ignores `userdata/`, so you won't see it in a fresh clone. Once the main
-window opens for the first time, you'll find these folders inside it.
+Git ignores `userdata/`, so you won't see it in a fresh clone. The main
+window creates the workspace on first launch. Optional features add files
+and folders as you use them.
 
 | Folder | What goes here |
 | --- | --- |
 | `animatables/` | Bundled portraits and your own JPG or PNG files for **Face swap (Insight)** and **Face animator**. |
-| `dfm_models/` | Your trained `.dfm` models for **Face swap (DFM)**. This folder starts empty. |
-| `occlusion_models/` | **Face merger** saves [occlusion models](docs/guides/STREAMING.md#keep-hands-and-objects-visible) here on first use. You can also place the files here manually. |
+| `models/dfm/` | Your trained `.dfm` files for **Face swap (DFM)**. Keep the originals even if you use TensorRT. |
+| `models/rt/` | Private `.plan` files created after the first successful [TensorRT build](docs/INSTALLATION.md#optional-tensorrt-for-nvidia). |
+| `models/occlusion/` | **Face merger** saves [occlusion models](docs/guides/STREAMING.md#keep-hands-and-objects-visible) here on first use. You can also place the files here manually. |
 | `samples/` | Example videos and the `photos/` image sequence for **File source**. |
 | `output_sequence/` | An empty folder you can select under **Stream output → Save sequence** to save individual frames. |
 | `settings/` | Application preferences (`app.dat`) and processing settings (`states.dat`), saved automatically. |
+
+Upgrading an existing workspace? DeepFaceLive still reads `dfm_models/` and
+`occlusion_models/`. [See how folder selection works](docs/INSTALLATION.md#model-folders).
 
 When you run from source, DeepFaceLive copies [portraits](build/animatables/)
 and [samples](build/samples/) into the default workspace only if the

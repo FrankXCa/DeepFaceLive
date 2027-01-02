@@ -1,6 +1,6 @@
 # Model compatibility
 
-For a trained face swap, put a trusted `.dfm` file in `userdata/dfm_models/`
+For a trained face swap, put a trusted `.dfm` file in [`userdata/models/dfm/`](INSTALLATION.md#model-folders)
 before starting DeepFaceLive. Select the file in **Face swap (DFM)**.
 The [original model gallery](examples/README.md#dfm-models) shows example
 results. Model weights are separate from the gallery files.
@@ -23,7 +23,7 @@ through ONNX Runtime. Keep the original files even when using
 
 ## AMP morph control
 
-Put the AMP `.dfm` in `userdata/dfm_models` and select **Torch CPU** or
+Put the AMP `.dfm` in `userdata/models/dfm/` and select **Torch CPU** or
 **Torch CUDA** in **Face swap (DFM)**. The **Morph factor** slider is
 enabled for models with a `morph_value` input. AMP files exported by the
 original TensorFlow and Torch versions of DeepFaceLab both work with
@@ -63,7 +63,8 @@ import. Leave those models on PyTorch for live Morph control.
 ## Checkpoints
 
 The `.dfm.pt` files described below are PyTorch checkpoints. Selecting
-**TensorRT FP32** in the DFM panel creates a separate engine cache.
+**TensorRT FP32** in the DFM panel creates a separate
+[engine cache](INSTALLATION.md#optional-tensorrt-for-nvidia) in `userdata/models/rt/`.
 
 The `onnx` package reads the model format. `onnxruntime` executes the
 original backend. Torch needs the parser only when importing an uncached
@@ -77,7 +78,7 @@ assignment and replace `& $python` with `python`.
 ```powershell
 $python = '.\.venv-modernization\Scripts\python.exe'
 & $python -m tools.convert_dfm --bundled
-& $python -m tools.convert_dfm userdata/dfm_models/example.dfm
+& $python -m tools.convert_dfm userdata/models/dfm/example.dfm
 ```
 
 The first command prepares missing `.onnx.pt` files next to the six bundled

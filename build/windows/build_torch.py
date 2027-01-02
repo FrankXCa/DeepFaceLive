@@ -62,7 +62,8 @@ def copy_application(folder):
     """Copy only application modules, bundled weights and the project examples."""
     app = folder / '_internal' / 'DeepFaceLive'
     userdata = folder / 'userdata'
-    (userdata / 'dfm_models').mkdir(parents=True)
+    for kind in ('dfm', 'occlusion'):
+        (userdata / 'models' / kind).mkdir(parents=True)
     for name in ['DeepFaceLive.bat', 'LICENSE']:
         copy_file(ROOT / name, folder / name)
     copy_file(ROOT / 'main.py', app / 'main.py')

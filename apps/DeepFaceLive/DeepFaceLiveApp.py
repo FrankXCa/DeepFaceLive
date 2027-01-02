@@ -2,6 +2,7 @@ from pathlib import Path
 from typing import List
 
 from localization import L, Localization
+from modelhub.workspace import model_dir
 from resources.fonts import QXFontDB
 from resources.gfx import QXImageDB
 from xlib import appargs
@@ -32,10 +33,10 @@ class QLiveSwap(qtx.QXWidget):
                        settings_dirpath : Path):
         super().__init__()
 
-        dfm_models_path = userdata_path / 'dfm_models'
+        dfm_models_path = model_dir(userdata_path, 'dfm')
         dfm_models_path.mkdir(parents=True, exist_ok=True)
 
-        occlusion_models_path = userdata_path / 'occlusion_models'
+        occlusion_models_path = model_dir(userdata_path, 'occlusion')
         occlusion_models_path.mkdir(parents=True, exist_ok=True)
 
         animatables_path = userdata_path / 'animatables'

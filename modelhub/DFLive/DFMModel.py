@@ -3,10 +3,10 @@ from typing import Iterator, List, Tuple, Union
 
 import numpy as np
 from xlib import onnxruntime as lib_ort
-from xlib import path as lib_path
 from xlib.image import ImageProcessor
 from xlib.net import ThreadFileDownloader
 from modelhub.runtime import Device, DeviceSpec, create_session, get_available_devices_info
+from modelhub.workspace import dfm_files
 
 
 class DFMModelInfo:
@@ -67,12 +67,13 @@ def get_available_models_info(models_path : Path) -> List[DFMModelInfo]:
             DFMModelInfo(name='Zahar Lupin', model_path=models_path / f'Zahar_Lupin.dfm', url=rf'https://github.com/iperov/DeepFaceLive/releases/download/ZAHAR_LUPIN/Zahar_Lupin.dfm'),
         ]
 
-    # scan additional models in directory
-    dfm_model_paths = [ celeb.get_model_path() for celeb in dfm_models]
-
-    for dfm_path in lib_path.get_files_paths(models_path, extensions=['.dfm']):
-        if dfm_path not in dfm_model_paths:
-            dfm_models.append( DFMModelInfo(dfm_path.stem, model_path=dfm_path, ) )
+    # Check both layouts for local copies of the listed downloads.
+    local = dfm_files(models_path)
+    for i, info in enumerate(dfm_models):
+        path = local.pop(info.get_model_path(), None)
+        if path is not None:
+            dfm_models[i] = DFMModelInfo(info.get_name(), path, info.get_url())
+    dfm_models.extend(DFMModelInfo(path.stem, path) for path in sorted(local.values()))
 
     return dfm_models
 

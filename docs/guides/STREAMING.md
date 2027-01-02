@@ -42,7 +42,8 @@ with a sample video before going live.
 | **XSeg 2** | [`xseg_2.onnx`](https://huggingface.co/facefusion/models-3.1.0/blob/c9e3a503d8e84e91c5cd89ee2d510fe5e793e570/xseg_2.onnx) | Try this if fingers still disappear over your face. |
 
 Check the model terms before use. For offline setup, click the folder button
-beside **Occlusion** to open `userdata/occlusion_models/`. If the system
+beside **Occlusion** to open the [active mask folder](../INSTALLATION.md#model-folders).
+New workspaces use `userdata/models/occlusion/`. If the system
 file manager cannot open it, DeepFaceLive shows a read-only folder view.
 Click **Copy folder path** and paste it into your file manager's address bar.
 Copy the file linked above into that folder with its exact filename, then select the model.

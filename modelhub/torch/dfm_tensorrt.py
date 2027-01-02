@@ -8,19 +8,19 @@ from tempfile import TemporaryDirectory
 import tensorrt_bindings as trt
 import torch
 
-from modelhub.runtime import cache_dir
+from modelhub.workspace import engine_dir
 from .graph import capture_cuda_graph
 
 
-def _cache_path(digest, device):
+def _cache_path(model_path, digest, device):
     # Plans are specific to the model bytes, build policy, GPU and runtime.
     key = ('dfm-fp32-v1', digest, sys.platform, trt.__version__, torch.version.cuda,
            torch.cuda.get_device_name(device), torch.cuda.get_device_capability(device))
-    return cache_dir() / 'tensorrt' / (hashlib.sha256(repr(key).encode()).hexdigest() + '.plan')
+    return engine_dir(Path(model_path).parent) / (hashlib.sha256(repr(key).encode()).hexdigest() + '.plan')
 
 
 def _read_plan(path):
-    # Only use this installation's own cache. The checksum detects damaged files.
+    # Only use this workspace's own cache. The checksum detects damaged files.
     if path.is_file():
         with path.open('rb') as f:
             digest = f.read(32)
@@ -131,7 +131,7 @@ class TensorRTDFM:
         self.names = tuple(item.name for item in session.outputs)
         self.shapes = tuple(inputs.values())
 
-        cache = _cache_path(digest, device)
+        cache = _cache_path(path, digest, device)
         self.logger = trt.Logger(trt.Logger.ERROR)
         self.runtime = trt.Runtime(self.logger)
         plan = _read_plan(cache)

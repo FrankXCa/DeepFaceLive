@@ -524,7 +524,7 @@ def build_deepfacelive_windows(release_dir, cache_dir, python_ver='3.8.10', back
     userdata_path = release_path / 'userdata'
     userdata_path.mkdir(parents=True, exist_ok=True)
 
-    dfm_models_path = userdata_path / 'dfm_models'
+    dfm_models_path = userdata_path / 'models' / 'dfm'
     dfm_models_path.mkdir(parents=True, exist_ok=True)
 
     print('Copying samples.')

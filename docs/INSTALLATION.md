@@ -13,7 +13,19 @@ source to pick up code changes on restart. Building a ZIP is optional.
 On Windows and Linux, the app and the DFM benchmark store TorchInductor
 cache files in `.cache/torchinductor/` under the project or portable
 folder. PyTorch creates this directory only when needed. Changing
-`--userdata-dir` leaves the cache in the same place.
+`--userdata-dir` leaves the TorchInductor cache in the same place.
+
+## Model folders
+
+New workspaces use `userdata/models/`. The main window creates `dfm/` for
+your original models and `occlusion/` for optional masks. The first successful
+[TensorRT build](#optional-tensorrt-for-nvidia) adds `rt/` for compiled engines.
+With [a custom workspace](#command-line-options), all three follow that workspace.
+
+Existing installations can keep `dfm_models/` and `occlusion_models/`.
+For each type, the folder button and downloads use the old folder until
+the corresponding new folder exists. When both exist, the app reads both
+and prefers the new copy if filenames match. No files are moved or deleted.
 
 ## Windows first run
 
@@ -136,14 +148,14 @@ to add TensorRT.
    setup. Each DFM remembers its own choice.
 
 DeepFaceLive builds an engine only when you enable TensorRT for a model.
-The first successful build saves it in `.cache/tensorrt/`. Later starts reuse it
-offline after checking the model outputs against PyTorch. Keep the original
-`.dfm` for these checks and for fallback. The cache is private to DeepFaceLive
-and includes an integrity checksum.
+It saves a checksummed `.plan` in `userdata/models/rt/`. Later starts reuse
+the engine offline after checking the model outputs against PyTorch.
+Keep the original `.dfm` in its [model folder](#model-folders) for these
+checks and for fallback.
 
 Changing model contents, GPU, platform or runtime can require a new build.
-To free space or force a rebuild, close the app and remove only
-`.cache/tensorrt/`. The next TensorRT startup will recreate it.
+To free space or force a rebuild, close the app and remove only the
+workspace's `models/rt/` folder. DeepFaceLive rebuilds engines on demand.
 
 Treat the cache as private executable content. Keep it writable only by
 trusted users. Never copy downloaded plans into it or distribute it with
@@ -186,7 +198,7 @@ discards edits and restarts the countdown. **Restore defaults** resets
 both options in the dialog. Esc or closing the dialog cancels startup.
 
 To try the DFM workflow, put a local `.dfm` file in
-`userdata/dfm_models/` before starting. In **File source**, choose **Video file** and open
+`userdata/models/dfm/` before starting. In **File source**, choose **Video file** and open
 `userdata/samples/Woman1.mp4`. Select the model in **Face swap (DFM)**.
 Each panel remembers manual device changes separately for each startup
 device and engine.

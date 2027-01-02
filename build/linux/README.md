@@ -82,7 +82,7 @@ session. Choose **Save and start** to remember a new selection. The
 launcher follows the language saved in the application.
 
 The default workspace is `userdata/`. Put a local `.dfm` in
-`userdata/dfm_models/`, open `userdata/samples/Woman1.mp4` in File Source
+`userdata/models/dfm/`, open `userdata/samples/Woman1.mp4` in File Source
 and select the local model in the DFM panel. The launcher selects the
 devices for you. Torch merging works without OpenCL.
 
@@ -104,7 +104,9 @@ saved paths and settings independent.
 ./DeepFaceLive.sh --userdata-dir "$HOME/.local/share/DeepFaceLive"
 ```
 
-Place models in that workspace's `dfm_models/` and open sample videos from
-`build/samples/` in the checkout. See the
+Place your DFM files in that workspace's `models/dfm/`. DeepFaceLive saves
+optional masks in `models/occlusion/` and TensorRT engines in `models/rt/`.
+[Older model folders](../../docs/INSTALLATION.md#model-folders) still work.
+Open sample videos from `build/samples/` in the checkout. See the
 [validation results](../../docs/VALIDATION.md) for the
 tested configurations.

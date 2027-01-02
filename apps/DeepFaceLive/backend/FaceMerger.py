@@ -3,6 +3,7 @@ import numexpr as ne
 import numpy as np
 from localization import L
 from modelhub.runtime import DeviceSpec, device_family, torch_devices
+from modelhub.workspace import find_model
 from xlib import appargs
 from xlib import avecl as lib_cl
 from xlib import os as lib_os
@@ -267,7 +268,8 @@ class FaceMergerWorker(BackendWorker):
             self._occlusion_download = None
             cs.occlusion_progress.disable()
         cs.occlusion_error.set_error(None)
-        if name and not (self.occlusion_models_path / name).exists():
+        path = find_model(self.occlusion_models_path, name) if name else None
+        if name and path is None:
             from modelhub.torch.occlusion import download_mask
             # Continue merging without a mask until the selected file is ready.
             self._apply_occlusion(None)
@@ -276,12 +278,13 @@ class FaceMergerWorker(BackendWorker):
             cs.occlusion_progress.set_config(lib_csw.Progress.Config(title='@FaceSwapDFM.downloading_model'))
             cs.occlusion_progress.set_progress(0)
         else:
-            self._apply_occlusion(name)
+            self._apply_occlusion(path)
 
-    def _apply_occlusion(self, name):
+    def _apply_occlusion(self, path):
+        name = path.name if path else None
         state, cs = self.get_state(), self.get_control_sheet()
         try:
-            self.torch_merger.set_occlusion(self.occlusion_models_path / name if name else None)
+            self.torch_merger.set_occlusion(path)
         except Exception:
             # A missing or invalid optional model must leave the live merger usable.
             cs.occlusion.unselect()
@@ -300,7 +303,7 @@ class FaceMergerWorker(BackendWorker):
         elif download.get_progress() == 100:
             self._occlusion_download = None
             cs.occlusion_progress.disable()
-            self._apply_occlusion(name)
+            self._apply_occlusion(self.occlusion_models_path / name if name else None)
         else:
             cs.occlusion_progress.set_progress(download.get_progress())
 

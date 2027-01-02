@@ -31,6 +31,7 @@ if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
 from modelhub.assets import MODEL_FILES
+from modelhub.workspace import dfm_files, model_dir
 
 
 @dataclass
@@ -901,7 +902,7 @@ def stage_S4_assets(userdata: Path) -> StageResult:
                         'method': 'continuity only (merged file missing — reconstruction impossible)',
                         'verified': False}
         inv[name] = entry
-    dfm_models = sorted((userdata / 'dfm_models').glob('*.dfm')) if userdata.exists() else []
+    dfm_models = sorted(dfm_files(model_dir(userdata, 'dfm')).values())
     inv['dfm_user_models'] = [{'path': str(p), 'size_mb': round(p.stat().st_size / 1024 ** 2, 1),
                                'sha256': _sha256_file(p)} for p in dfm_models]
     r.data['inventory'] = inv
@@ -1047,7 +1048,8 @@ def stage_S6_backend_graph(userdata: Path, out_dir: Path, no_cuda: bool,
     real_faces = route != 'synthetic'
     r.data.update(userdata=str(userdata), route=route)
     source_dir = out_dir / 'inputs'
-    for directory in (source_dir, userdata / 'dfm_models', userdata / 'output_sequence'):
+    dfm_dir = model_dir(userdata, 'dfm')
+    for directory in (source_dir, dfm_dir, userdata / 'output_sequence'):
         directory.mkdir(parents=True, exist_ok=True)
     import numpy as np
     if real_faces:
@@ -1106,7 +1108,7 @@ def stage_S6_backend_graph(userdata: Path, out_dir: Path, no_cuda: bool,
                                                 faces_path=source_dir, backend_db=backend_db)
     face_swap_dfm = backend.FaceSwapDFM(weak_heap=weak_heap, reemit_frame_signal=reemit,
                                         bc_in=aligner_bc, bc_out=swapper_bc,
-                                        dfm_models_path=userdata / 'dfm_models', backend_db=backend_db)
+                                        dfm_models_path=dfm_dir, backend_db=backend_db)
     frame_adjuster = backend.FrameAdjuster(weak_heap=weak_heap, reemit_frame_signal=reemit,
                                            bc_in=swapper_bc, bc_out=adjuster_bc, backend_db=backend_db)
     face_merger = backend.FaceMerger(weak_heap=weak_heap, reemit_frame_signal=reemit,
@@ -1250,7 +1252,7 @@ def stage_S6_backend_graph(userdata: Path, out_dir: Path, no_cuda: bool,
             wait_for(face_swap_dfm, lambda: dfm_cs.model.get_choices())
             model = next((m for m in dfm_cs.model.get_choices() if m.get_model_path().is_file()), None)
             if model is None:
-                raise ValueError('The DFM route needs a local model in userdata/dfm_models')
+                raise ValueError(f'The DFM route needs a local model in {dfm_dir.relative_to(userdata)}')
             if dfm_cs.model.get_selected_choice() != model:
                 dfm_cs.model.select(model)
                 _wait_settled(face_swap_dfm, remaining())
@@ -1310,7 +1312,7 @@ def stage_S6_backend_graph(userdata: Path, out_dir: Path, no_cuda: bool,
             face_summary['note'] = 'No detections. Use --route to test face processing with sample video frames.'
 
         # --- per-component verdicts ---
-        dfm_models = sorted((userdata / 'dfm_models').glob('*.dfm'))
+        dfm_models = sorted(dfm_files(dfm_dir).values())
         expected = frame_idx
         wids = {k: bc._rd.get_write_id() for k, bc in stage_bc.items()}
         produced = {k: wids[k] - base_wid[k] for k in stage_bc}
