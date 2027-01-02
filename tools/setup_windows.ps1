@@ -84,6 +84,13 @@ try {
     & $python -B -s main.py dev merge_large_files
     if ($LASTEXITCODE) { throw 'Model assembly failed.' }
     Set-Content -LiteralPath $ready -Value $Device -Encoding ASCII
+    # Optional acceleration must not block the first launch or offline restarts.
+    if ($Device -eq 'NVIDIA') {
+        & $python -I -B -X utf8 modelhub\tensorrt_setup.py
+        if ($LASTEXITCODE) {
+            Write-Warning 'PyTorch is ready. Use Convert to TensorRT in Face swap (DFM) to retry TensorRT setup.'
+        }
+    }
     Write-Host 'Setup complete. Starting DeepFaceLive...'
 } finally {
     $env:TMPDIR, $env:TEMP, $env:TMP, $env:TORCHINDUCTOR_CACHE_DIR = $previousEnv

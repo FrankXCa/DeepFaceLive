@@ -978,13 +978,76 @@ class Localization:
                 'de-DE' : 'Engine'},
 
     'QFaceSwapDFM.help.engine':{
-                'en-US' : 'PyTorch is the default. TensorRT FP32 accelerates this DFM on NVIDIA GPUs. The first build pauses swapping and can take several minutes and several GB of disk space.',
-                'ru-RU' : 'По умолчанию используется PyTorch. TensorRT FP32 ускоряет эту модель DFM на GPU NVIDIA. Первая сборка приостанавливает замену лица и может занять несколько минут и несколько ГБ на диске.',
-                'zh-CN' : '默认使用 PyTorch。TensorRT FP32 可在 NVIDIA 显卡上加速此 DFM 模型。首次构建会暂停换脸，可能需要几分钟和数 GB 磁盘空间。',
-                'es-ES' : 'PyTorch es la opción predeterminada. TensorRT FP32 acelera este DFM en GPU NVIDIA. La primera compilación pausa el intercambio y puede requerir varios minutos y varios GB de disco.',
-                'it-IT' : 'PyTorch è il motore predefinito. TensorRT FP32 accelera questo DFM su GPU NVIDIA. La prima compilazione sospende lo scambio e può richiedere diversi minuti e vari GB di spazio su disco.',
-                'ja-JP' : '既定は PyTorch です。TensorRT FP32 は NVIDIA GPU でこの DFM を高速化します。初回の構築中は顔の入れ替えが一時停止し、数分の時間と数 GB の空き容量が必要になる場合があります。',
-                'de-DE' : 'PyTorch ist voreingestellt. TensorRT FP32 beschleunigt dieses DFM auf NVIDIA-GPUs. Beim ersten Erstellen pausiert der Gesichtstausch. Der Vorgang kann mehrere Minuten dauern und mehrere GB Speicherplatz belegen.'},
+                'en-US' : 'Convert once to use TensorRT FP32 automatically for this DFM.\nSetup may download several GB. Swapping pauses during conversion.\nThe original DFM is kept. You can switch back to PyTorch here.',
+                'ru-RU' : 'После конвертации эта DFM будет использовать TensorRT FP32 автоматически.\nДля установки может потребоваться загрузка нескольких ГБ. Во время конвертации замена лица приостановлена.\nИсходный файл DFM сохраняется. Здесь можно вернуться к PyTorch.',
+                'zh-CN' : '转换一次后，此 DFM 将自动使用 TensorRT FP32。\n安装可能需要下载数 GB 的文件。转换期间会暂停换脸。\n原始 DFM 会保留，可在此切回 PyTorch。',
+                'es-ES' : 'Convierte este DFM una vez para usar TensorRT FP32 automáticamente.\nLa instalación puede descargar varios GB. El intercambio se pausa durante la conversión.\nSe conserva el DFM original. Aquí puedes volver a PyTorch.',
+                'it-IT' : 'Converti una volta questo DFM per usare TensorRT FP32 automaticamente.\nLa configurazione può scaricare diversi GB. Lo scambio si interrompe durante la conversione.\nIl DFM originale viene conservato. Qui puoi tornare a PyTorch.',
+                'ja-JP' : '一度変換すると、この DFM には自動で TensorRT FP32 が使われます。\n数 GB のダウンロードが必要な場合があります。変換中は顔の入れ替えが一時停止します。\n元の DFM は保持されます。ここで PyTorch に戻せます。',
+                'de-DE' : 'Nach der Konvertierung verwendet dieses DFM automatisch TensorRT FP32.\nDie Installation kann mehrere GB herunterladen. Während der Konvertierung pausiert der Gesichtstausch.\nDie DFM-Datei bleibt erhalten. Hier kannst du zu PyTorch zurückwechseln.'},
+
+    'FaceSwapDFM.convert':{
+                'en-US' : 'Convert to TensorRT',
+                'ru-RU' : 'Преобразовать в TensorRT',
+                'zh-CN' : '转换为 TensorRT',
+                'es-ES' : 'Convertir a TensorRT',
+                'it-IT' : 'Converti in TensorRT',
+                'ja-JP' : 'TensorRT に変換',
+                'de-DE' : 'In TensorRT umwandeln'},
+
+    'FaceSwapDFM.torch':{
+                'en-US' : 'Use PyTorch',
+                'ru-RU' : 'Включить PyTorch',
+                'zh-CN' : '使用 PyTorch',
+                'es-ES' : 'Usar PyTorch',
+                'it-IT' : 'Usa PyTorch',
+                'ja-JP' : 'PyTorch を使う',
+                'de-DE' : 'PyTorch verwenden'},
+
+    'FaceSwapDFM.use':{
+                'en-US' : 'Use TensorRT',
+                'ru-RU' : 'Включить TensorRT',
+                'zh-CN' : '使用 TensorRT',
+                'es-ES' : 'Usar TensorRT',
+                'it-IT' : 'Usa TensorRT',
+                'ja-JP' : 'TensorRT を使う',
+                'de-DE' : 'TensorRT verwenden'},
+
+    'FaceSwapDFM.installing':{
+                'en-US' : 'Installing TensorRT…',
+                'ru-RU' : 'Установка TensorRT…',
+                'zh-CN' : '正在安装 TensorRT…',
+                'es-ES' : 'Instalando TensorRT…',
+                'it-IT' : 'Installazione TensorRT…',
+                'ja-JP' : 'TensorRT をインストール中…',
+                'de-DE' : 'Installiere TensorRT…'},
+
+    'FaceSwapDFM.converting':{
+                'en-US' : 'Converting to TensorRT…',
+                'ru-RU' : 'Конвертация в TensorRT…',
+                'zh-CN' : '正在转换为 TensorRT…',
+                'es-ES' : 'Convirtiendo a TensorRT…',
+                'it-IT' : 'Conversione in TensorRT…',
+                'ja-JP' : 'TensorRT に変換中…',
+                'de-DE' : 'Konvertiere in TensorRT…'},
+
+    'FaceSwapDFM.install':{
+                'en-US' : 'TensorRT installation failed. PyTorch is active. Check your connection and free disk space, then retry here.',
+                'ru-RU' : 'Не удалось установить TensorRT. Используется PyTorch. Проверьте подключение и место на диске, затем повторите попытку здесь.',
+                'zh-CN' : 'TensorRT 安装失败。正在使用 PyTorch。请检查网络连接和可用磁盘空间，然后在此重试。',
+                'es-ES' : 'Error al instalar TensorRT. Se usa PyTorch. Revisa la conexión y el espacio libre y vuelve a intentarlo aquí.',
+                'it-IT' : 'Installazione di TensorRT non riuscita. PyTorch è attivo. Controlla la connessione e lo spazio libero e riprova qui.',
+                'ja-JP' : 'TensorRT をインストールできませんでした。PyTorch を使用中です。接続とディスクの空き容量を確認し、ここで再試行してください。',
+                'de-DE' : 'TensorRT-Installation fehlgeschlagen. PyTorch ist aktiv. Prüfe die Verbindung und den freien Speicherplatz und versuche es hier erneut.'},
+
+    'FaceSwapDFM.reload':{
+                'en-US' : 'Could not reload the original DFM. TensorRT is still active.',
+                'ru-RU' : 'Не удалось загрузить исходную DFM. TensorRT остаётся активным.',
+                'zh-CN' : '无法重新加载原始 DFM。仍在使用 TensorRT。',
+                'es-ES' : 'No se pudo volver a cargar el DFM original. TensorRT sigue activo.',
+                'it-IT' : 'Impossibile ricaricare il DFM originale. TensorRT è ancora attivo.',
+                'ja-JP' : '元の DFM を再読み込みできませんでした。引き続き TensorRT を使用します。',
+                'de-DE' : 'Das ursprüngliche DFM konnte nicht erneut geladen werden. TensorRT bleibt aktiv.'},
 
     'FaceSwapDFM.preparing':{
                 'en-US' : 'Preparing…',
@@ -994,15 +1057,6 @@ class Localization:
                 'it-IT' : 'Preparazione…',
                 'ja-JP' : '準備中…',
                 'de-DE' : 'Vorbereitung…'},
-
-    'FaceSwapDFM.install':{
-                'en-US' : 'Using PyTorch. Close the app and install TensorRT with {} before trying again.',
-                'ru-RU' : 'Используется PyTorch. Закройте приложение и установите TensorRT с помощью {}.',
-                'zh-CN' : '正在使用 PyTorch。请关闭程序，通过 {} 安装 TensorRT 后重试。',
-                'es-ES' : 'Se usa PyTorch. Cierra la aplicación e instala TensorRT con {} antes de volver a intentarlo.',
-                'it-IT' : 'È in uso PyTorch. Chiudi l’app e installa TensorRT con {} prima di riprovare.',
-                'ja-JP' : 'PyTorch を使用中です。アプリを閉じ、{} で TensorRT をインストールしてから再試行してください。',
-                'de-DE' : 'PyTorch ist aktiv. Schließen Sie die Anwendung und installieren Sie TensorRT mit {}.'},
 
     'FaceSwapDFM.fallback':{
                 'en-US' : 'Could not prepare or verify TensorRT for this model. Using PyTorch.',

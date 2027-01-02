@@ -19,7 +19,7 @@ if exist "%PY%" if exist ".runtime\python\setup-complete" (
 )
 echo DeepFaceLive - First setup
 echo Download Python, PyTorch and video tools into this folder.
-echo   1  NVIDIA GPU ^(CUDA^)
+echo   1  NVIDIA GPU ^(CUDA + TensorRT for DFM, several GB^)
 echo   2  CPU only
 echo   0  Exit without downloading
 "%SystemRoot%\System32\choice.exe" /C 120 /N /M "Choose a runtime [1, 2, 0]: "

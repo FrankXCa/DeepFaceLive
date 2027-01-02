@@ -1,5 +1,4 @@
 import gc
-from importlib.util import find_spec
 from pathlib import Path
 import sys
 import time
@@ -8,7 +7,7 @@ import warnings
 
 import numpy as np
 from localization import L
-from modelhub import DFLive
+from modelhub import DFLive, tensorrt_setup
 from xlib import os as lib_os
 from xlib.image.ImageProcessor import ImageProcessor
 from xlib.mp import csw as lib_csw
@@ -38,7 +37,6 @@ class FaceSwapDFM(BackendHost):
 class FaceSwapDFMWorker(BackendWorker):
     inline_merger = None
     _engines = ('PyTorch', 'TensorRT FP32')
-    _installer = 'tools/install_tensorrt.bat' if sys.platform == 'win32' else 'requirements-tensorrt.txt'
     _engine_job = None
 
     def get_state(self) -> 'WorkerState': return super().get_state()
@@ -98,54 +96,106 @@ class FaceSwapDFMWorker(BackendWorker):
             self.save_state()
             self.restart()
 
-    def on_cs_engine(self, idx, engine):
-        if idx is None or self._engine_job is not None:
+    def _init_engine(self):
+        if not self.dfm_model.can_use_tensorrt():
             return
-        state, cs = self.get_state(), self.get_control_sheet()
-        if idx == 0:
-            if state.model_state.use_tensorrt:
-                state.model_state.use_tensorrt = False
-                self.save_state()
-                self.restart()
+        if not (tensorrt_setup.installed() or tensorrt_setup.can_install()):
+            return
+        self._using_trt = False
+        self._rebuild = False
+        try:
+            self._cached = self.dfm_model.has_tensorrt_plan()
+        except (ImportError, OSError):
+            self._cached = False
+        self.get_control_sheet().engine.call_on_selected(self.on_cs_engine)
+        self._show_engine()
+        # Only load an existing match automatically. A download or a full
+        # build requires the user's conversion request.
+        if self._cached and self.get_state().model_state.use_tensorrt is not False:
+            self.get_control_sheet().engine.select(1)
+
+    def _show_engine(self):
+        engine = self.get_control_sheet().engine
+        action = '@FaceSwapDFM.use' if self._cached else '@FaceSwapDFM.convert'
+        engine.set_choices(self._engines, ['@FaceSwapDFM.torch', action])
+        engine.select(int(self._using_trt))
+        engine.enable()
+
+    def _show_progress(self, title):
+        engine = self.get_control_sheet().engine
+        engine.set_choices([title])
+        engine.select(0)
+
+    def _on_install_progress(self, percent):
+        # Only the worker loop sends control messages to the UI.
+        self._install_progress = percent
+
+    def _prepare_tensorrt(self):
+        self._installing = False
+        self._engine_job = self._builder.submit(self.dfm_model.enable_tensorrt, self._cancel,
+                                                 cache_only=self._cached, rebuild=self._rebuild)
+        self._show_progress('@FaceSwapDFM.preparing' if self._cached else '@FaceSwapDFM.converting')
+
+    def on_cs_engine(self, idx, engine):
+        if idx is None or self._engine_job is not None or bool(idx) == self._using_trt:
             return
 
         from concurrent.futures import ThreadPoolExecutor
         from threading import Event
 
-        # Keep processing stop requests during a first build. Do not pass
-        # unswapped frames downstream while the model is being prepared.
+        cs = self.get_control_sheet()
         self._cancel = Event()
         self._builder = ThreadPoolExecutor(max_workers=1)
-        self._engine_job = self._builder.submit(self.dfm_model.enable_tensorrt, self._cancel)
         cs.model_dl_error.set_error(None)
         cs.device.freeze()
         cs.model.freeze()
         cs.engine.freeze()
-        cs.engine.set_choices(['@FaceSwapDFM.preparing'])
-        cs.engine.select(0)
+        self._installing = idx == 1 and not tensorrt_setup.installed()
+        if self._installing:
+            self._install_progress = 0
+            cs.model_dl_progress.enable()
+            cs.model_dl_progress.set_config(lib_csw.Progress.Config())
+            cs.model_dl_progress.set_progress(0)
+            self._engine_job = self._builder.submit(tensorrt_setup.install, self._cancel, self._on_install_progress)
+            self._show_progress('@FaceSwapDFM.installing')
+        elif idx == 1:
+            self._prepare_tensorrt()
+        else:
+            self._engine_job = self._builder.submit(self.dfm_model.restore_pytorch, self.active_device)
+            self._show_progress('@FaceSwapDFM.preparing')
 
     def _finish_engine(self):
         from torch import AcceleratorError
         state, cs = self.get_state(), self.get_control_sheet()
-        self._builder.shutdown()
+        if self._installing:
+            cs.model_dl_progress.disable()
         try:
             self._engine_job.result()
-            state.model_state.use_tensorrt = True
+            if self._installing:
+                self._prepare_tensorrt()
+                return
+            self._using_trt = not self._using_trt
+            state.model_state.use_tensorrt = self._using_trt
+            self._cached = True
+            self._rebuild = False
         except AcceleratorError:
             raise
-        except (ImportError, OSError, ValueError, RuntimeError, TypeError, KeyError, MemoryError) as error:
-            warnings.warn(f'TensorRT setup failed: {error}', RuntimeWarning)
-            state.model_state.use_tensorrt = False
-            if isinstance(error, ImportError):
-                message = L('@FaceSwapDFM.install').format(self._installer)
+        except Exception as error:
+            # Optional engine and model parsers can raise library-specific errors.
+            warnings.warn(f'DFM engine setup failed: {error}', RuntimeWarning)
+            if self._using_trt:
+                message = L('@FaceSwapDFM.reload')
+            elif self._installing or isinstance(error, ImportError):
+                message = L('@FaceSwapDFM.install')
             else:
+                self._cached = False
+                self._rebuild = True
                 message = L('@FaceSwapDFM.fallback')
             cs.model_dl_error.set_error(message)
 
-        cs.engine.set_choices(self._engines)
-        cs.engine.select(int(state.model_state.use_tensorrt))
+        self._builder.shutdown()
+        self._show_engine()
         self._engine_job = None
-        cs.engine.enable()
         cs.device.enable()
         cs.model.enable()
         self.save_state()
@@ -298,14 +348,7 @@ class FaceSwapDFMWorker(BackendWorker):
                 self.dfm_model = events.dfm_model
                 self.dfm_model_initializer = None
 
-                # Portable builds omit pip and the optional installer.
-                if self.dfm_model.can_use_tensorrt() and (
-                        (Path(__file__).resolve().parents[3] / self._installer).is_file()
-                        or find_spec('tensorrt_bindings') is not None):
-                    cs.engine.enable()
-                    cs.engine.set_choices(self._engines)
-                    cs.engine.call_on_selected(self.on_cs_engine)
-                    cs.engine.select(int(state.model_state.use_tensorrt))
+                self._init_engine()
 
                 model_width, model_height = self.dfm_model.get_input_res()
 
@@ -370,10 +413,15 @@ class FaceSwapDFMWorker(BackendWorker):
                 cs.model_dl_progress.set_progress(events.download_progress)
 
         if self._engine_job is not None:
-            if not self._engine_job.done():
+            if self._engine_job.done():
+                self._finish_engine()
+            elif self._installing:
+                cs.model_dl_progress.set_progress(self._install_progress)
+            # Downloading wheels does not touch the live PyTorch session.
+            # Pause only while building, checking or replacing the model.
+            if self._engine_job is not None and not self._installing:
                 time.sleep(0.01)
                 return
-            self._finish_engine()
 
         if self.can_process_frame():
             self.start_profile_timing()
@@ -475,7 +523,7 @@ class Sheet:
             self.two_pass = lib_csw.Flag.Host()
 
 class ModelState(BackendWorkerState):
-    use_tensorrt : bool = False
+    use_tensorrt : bool = None  # None follows the cache, False explicitly keeps PyTorch.
     swap_all_faces : bool = None
     face_id : int = None
     morph_factor : float = None
