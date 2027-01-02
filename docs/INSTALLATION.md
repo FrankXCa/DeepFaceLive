@@ -132,31 +132,38 @@ CPython 3.13 and pip on Windows or Linux x86-64. Check
 for GPU requirements.
 
 1. In **Face swap (DFM)**, select **Torch CUDA** and your original `.dfm`.
-2. Click **Convert to TensorRT**. Windows prepares TensorRT during the
-   first NVIDIA setup. For an existing checkout or
+2. Open **Engine**. The first entry shows the current engine. Select
+   **Change to TensorRT**. Windows prepares TensorRT during the first
+   NVIDIA setup. For an existing checkout or
    [Linux environment](../build/linux/README.md#set-up-the-environment),
-   the button installs missing packages and shows download progress.
+   the app installs missing packages and shows download progress.
    The pinned libraries download about 2 GB on Windows or 3.8 GB on Linux.
    Allow additional space for extraction and the engine cache. PyTorch
    continues swapping during the download.
-3. Wait for **TensorRT FP32** to appear next to **Use PyTorch**.
-   Conversion pauses swapping and can take several minutes. Do this before
-   going live. If installation or verification fails, PyTorch stays active.
-   Check the panel message and retry with the same button.
+3. If the engine needs to be built, the progress bar starts over to track
+   conversion, verification and saving. Progress follows completed work
+   and can pause during a long step. Conversion pauses swapping and can
+   take several minutes. Do this before going live. Wait for **Engine**
+   to show **TensorRT FP32**. If setup fails, PyTorch stays active.
 
-On later starts, select the same `.dfm`. DeepFaceLive finds its local
-`.plan` in `userdata/models/rt/` and checks the face and both masks against
-PyTorch before switching automatically. Keep the original DFM for these
-checks. Changing the model contents, GPU, platform or runtime can require
-a new conversion. A missing or damaged engine leaves the model on PyTorch.
+For example, `userdata/models/dfm/example.dfm` stays in place and its
+engine is saved as `userdata/models/rt/example.rt`. A matching older
+hash-named `.plan` is migrated after verification. You do not need to rename
+files or select the `.rt` file yourself.
 
-Click **Use PyTorch** to keep this model on PyTorch, or **Use TensorRT**
-to enable its cache again. Both actions work without restarting the app.
-If the original DFM is missing or has changed, the active engine keeps
-running. Restore the original file before switching back to PyTorch.
+Select the original DFM on later starts. DeepFaceLive checks compatibility
+and compares the face and both masks against PyTorch before automatically
+using the engine. If the engine is missing, damaged or incompatible with
+the model, GPU, platform or runtime, choose **Change to TensorRT** to
+build a new one.
 
-To free space, stop the DFM worker and remove only the relevant workspace's
-`models/rt/` folder. You can convert the models again from the panel.
+Choose **Change to PyTorch** to use the original DFM without restarting.
+The app remembers this choice per model. If the original DFM is missing
+or has changed, the active engine keeps running. Restore the original file
+before switching back. DeepFaceLive cannot reconstruct a DFM from an `.rt` file.
+
+To free space, stop the DFM worker and delete the unwanted `.rt` files
+from `models/rt/`. You can build them again from the panel.
 
 The [installer](../modelhub/tensorrt_setup.py) checks the
 [pinned packages](../requirements-tensorrt.txt) and installs them under

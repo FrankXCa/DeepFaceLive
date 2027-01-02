@@ -43,7 +43,7 @@ python -m pip install torch==2.14.0 --index-url https://download.pytorch.org/whl
 ```
 
 To try [TensorRT FP32](../../docs/INSTALLATION.md#optional-tensorrt-for-nvidia),
-select a DFM on **Torch CUDA** and click **Convert to TensorRT**.
+select a DFM on **Torch CUDA** and choose **Engine → Change to TensorRT**.
 The first conversion installs missing packages into `.runtime/tensorrt/linux/`
 and reuses them offline. The Windows runtime has its own directory.
 

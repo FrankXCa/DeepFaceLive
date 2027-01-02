@@ -55,14 +55,17 @@ For unsupported model operations, see [model compatibility](MODEL_COMPATIBILITY.
 
 Select the original `.dfm` as usual. On a compatible NVIDIA GPU,
 DeepFaceLive automatically checks and uses a matching TensorRT engine.
-Click **Use PyTorch** if you prefer the original backend for that model.
-**Use TensorRT** switches back. Neither action requires an app restart.
+The first entry in **Engine** shows the active backend. Choose
+**Change to PyTorch** to keep using PyTorch for this model or
+**Change to TensorRT** to switch back. Neither action requires an app restart.
 
-### What is `userdata/models/rt/`?
+### Can I recover my DFM from an `.rt` file?
 
-DeepFaceLive creates it when you first build a [TensorRT engine](INSTALLATION.md#optional-tensorrt-for-nvidia).
-Keep the original `.dfm` in its model folder. You can skip `models/rt/` when
-backing up your workspace. Let each machine build its own engines.
+No. DeepFaceLive needs the original `.dfm` to verify the
+[TensorRT engine](INSTALLATION.md#optional-tensorrt-for-nvidia) and to
+switch back to PyTorch. Back up `userdata/models/dfm/`. You can rebuild
+the `.rt` files in `userdata/models/rt/` on each machine. If you lose a
+DFM, restore a backup or export it again from the trained model.
 
 ### Why is the face blurry or poorly aligned?
 

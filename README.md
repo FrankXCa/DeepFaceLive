@@ -89,12 +89,12 @@ and 57 example clips from iperov’s DeepFaceLive.
    - **Trained model** — Leave **Face swap (DFM)** on and select your model.
 3. Play the video and check **Merged frame**.
 
-On a compatible NVIDIA GPU, select a DFM and click
-[**Convert to TensorRT**](docs/INSTALLATION.md#optional-tensorrt-for-nvidia)
-once. The button installs any missing TensorRT packages in supported source
-setups. After conversion, selecting the same `.dfm` automatically reuses
-the verified FP32 engine. **Use PyTorch** switches back without restarting.
-Models without a matching engine start in PyTorch.
+On a compatible NVIDIA GPU, select a DFM and choose
+[**Engine → Change to TensorRT**](docs/INSTALLATION.md#optional-tensorrt-for-nvidia).
+DeepFaceLive installs missing packages, builds a matching `.rt` if needed
+and shows progress. Keep the original `.dfm`. Selecting it again reuses
+the verified FP32 engine. **Change to PyTorch** switches back without
+restarting. Models without a matching engine start in PyTorch.
 
 If the swap paints over a hand or microphone, try
 [**Face merger → Occlusion**](docs/guides/STREAMING.md#keep-hands-and-objects-visible).
@@ -183,7 +183,7 @@ and folders as you use them.
 | --- | --- |
 | `animatables/` | Bundled portraits and your own JPG or PNG files for **Face swap (Insight)** and **Face animator**. |
 | `models/dfm/` | Your trained `.dfm` files for **Face swap (DFM)**. Keep the originals even if you use TensorRT. |
-| `models/rt/` | Private `.plan` files created after the first successful [TensorRT build](docs/INSTALLATION.md#optional-tensorrt-for-nvidia). |
+| `models/rt/` | Private [TensorRT engines](docs/INSTALLATION.md#optional-tensorrt-for-nvidia). Converting `example.dfm` creates `example.rt` here. |
 | `models/occlusion/` | **Face merger** saves [occlusion models](docs/guides/STREAMING.md#keep-hands-and-objects-visible) here on first use. You can also place the files here manually. |
 | `samples/` | Example videos and the `photos/` image sequence for **File source**. |
 | `output_sequence/` | An empty folder you can select under **Stream output → Save sequence** to save individual frames. |

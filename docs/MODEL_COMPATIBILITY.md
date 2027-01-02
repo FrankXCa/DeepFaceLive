@@ -55,7 +55,7 @@ then checks the engine's face and both masks against PyTorch using generated
 inputs and a range of Morph values for AMP. Small rounding differences are
 possible. Check your own model in motion before streaming.
 
-**Convert to TensorRT** can install missing packages for a supported NVIDIA
+**Engine → Change to TensorRT** can install missing packages for a supported NVIDIA
 source environment. If installation fails, the graph is unsupported or the
 output check fails, the panel keeps **PyTorch** active and explains why.
 Some original AMP exports use variable-width slices that TensorRT cannot
@@ -63,9 +63,10 @@ import. Leave those models on PyTorch for live Morph control.
 
 ## Checkpoints
 
-The `.dfm.pt` files described below are PyTorch checkpoints. Clicking
-**Convert to TensorRT** in the DFM panel creates a separate
-[engine cache](INSTALLATION.md#optional-tensorrt-for-nvidia) in `userdata/models/rt/`.
+The `.dfm.pt` files described below are PyTorch checkpoints. In the DFM
+panel, **Change to TensorRT** creates a separate
+[engine cache](INSTALLATION.md#optional-tensorrt-for-nvidia) in `userdata/models/rt/`
+using the DFM's base name and the `.rt` extension.
 
 The `onnx` package reads the model format. `onnxruntime` executes the
 original backend. Torch needs the parser only when importing an uncached

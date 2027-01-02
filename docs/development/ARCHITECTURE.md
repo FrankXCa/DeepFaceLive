@@ -146,6 +146,12 @@ is optional for the PyTorch pipeline.
   [installation](../../modelhub/tensorrt_setup.py), PyTorch keeps processing
   frames. The worker pauses for conversion or engine changes and resumes
   with the working model if the change fails.
+- The builder reports completed optimization steps. The worker sends
+  progress to the panel during conversion, output verification and file
+  writes. The `.rt` header stores a compatibility key derived from the DFM
+  contents, build policy, runtime, platform and GPU. The loader checks the
+  key and payload checksum before deserialization. A verified engine
+  replaces the cache file only after the write completes.
 - The optional [TensorRT engine](../../modelhub/torch/dfm_tensorrt.py) runs
   inside the NVIDIA DFM worker. It binds FP32 tensors by name, disables TF32
   and captures one fixed-size execution context. Morph remains a live input.
