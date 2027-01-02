@@ -88,14 +88,14 @@ class TorchSession:
     def __init__(self, path, spec):
         path = Path(path)
         self.device = torch_device(spec)
-        self._dfm_engine = self._dfm_digest = None
+        self._dfm_engine = self.dfm_digest = None
         if path.name in NATIVE_DETECTORS:
             net, names = _detector(path.stem)
             self.inputs = [TensorInfo('in', (0, 3, 0, 0))]
         else:
             data = load_checkpoint(path)
             if path.suffix.lower() == '.dfm':
-                self._dfm_digest = data.get('sha256')
+                self.dfm_digest = data.get('sha256')
             self.inputs = [TensorInfo(*entry) for entry in data['inputs']]
             names = data['outputs']
             net = build_module(data)
@@ -112,19 +112,32 @@ class TorchSession:
         self._replay_shape = _REPLAY_SHAPES.get(path.name) if appargs.get_arg_str('DFL_DEVICE') == 'NVIDIA' else None
         nvidia = self.device.type == 'cuda' and not torch.version.hip
         self.dfm_byte_input = self._is_dfm and nvidia
-        self.supports_tensorrt = self.dfm_byte_input and self._dfm_digest is not None
+        self.supports_tensorrt = (self.dfm_byte_input and self.dfm_digest is not None
+                                 and torch.cuda.get_device_capability(self.device) >= (7, 5))
         use_graphs = (nvidia and appargs.get_arg_bool('DFM_CUDA_GRAPH')
                       and (self._is_dfm or self._replay_shape is not None))
         self._cuda_graphs = {} if use_graphs else None
 
+    def has_tensorrt_plan(self, path):
+        from modelhub import tensorrt_setup
+        from modelhub.workspace import engine_dir
+        if not self.supports_tensorrt or not engine_dir(Path(path).parent).is_dir() or not tensorrt_setup.installed():
+            return False
+        from .dfm_tensorrt import cache_path
+        return cache_path(path, self.dfm_digest, self.device).is_file()
+
     @torch.inference_mode()
-    def enable_tensorrt(self, path, cancel=None):
+    def enable_tensorrt(self, path, cancel=None, *, cache_only=False, rebuild=False):
         if not self.supports_tensorrt:
             raise ValueError('TensorRT is unavailable for this session')
         if self._dfm_engine is None:
+            from modelhub import tensorrt_setup
+            if not tensorrt_setup.installed():
+                raise ImportError('TensorRT bindings are missing')
             from .dfm_tensorrt import TensorRTDFM
             with torch.cuda.device(self.device):
-                self._dfm_engine = TensorRTDFM(path, self._dfm_digest, self, cancel)
+                self._dfm_engine = TensorRTDFM(path, self.dfm_digest, self, cancel,
+                                               cache_only=cache_only, rebuild=rebuild)
                 # Release the Torch model only after the engine passes validation.
                 self.net = self._cuda_graphs = None
                 self._subgraphs.clear()

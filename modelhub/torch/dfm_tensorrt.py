@@ -12,7 +12,7 @@ from modelhub.workspace import engine_dir
 from .graph import capture_cuda_graph
 
 
-def _cache_path(model_path, digest, device):
+def cache_path(model_path, digest, device):
     # Plans are specific to the model bytes, build policy, GPU and runtime.
     key = ('dfm-fp32-v1', digest, sys.platform, trt.__version__, torch.version.cuda,
            torch.cuda.get_device_name(device), torch.cuda.get_device_capability(device))
@@ -119,7 +119,7 @@ def _capture(engine, context, inputs, outputs, args):
 
 
 class TensorRTDFM:
-    def __init__(self, path, digest, session, cancel):
+    def __init__(self, path, digest, session, cancel, *, cache_only=False, rebuild=False):
         if trt.__version__.split('.')[0] != '11':
             raise ValueError('This DFM backend requires TensorRT 11')
         device = session.device
@@ -131,13 +131,15 @@ class TensorRTDFM:
         self.names = tuple(item.name for item in session.outputs)
         self.shapes = tuple(inputs.values())
 
-        cache = _cache_path(path, digest, device)
+        cache = cache_path(path, digest, device)
         self.logger = trt.Logger(trt.Logger.ERROR)
         self.runtime = trt.Runtime(self.logger)
-        plan = _read_plan(cache)
+        plan = None if rebuild else _read_plan(cache)
         engine = self.runtime.deserialize_cuda_engine(plan) if plan is not None else None
         built = engine is None
         if built:
+            if cache_only:
+                raise ValueError('The cached TensorRT engine is missing or damaged')
             plan = _build(path, self.logger, inputs, cancel)
             engine = self.runtime.deserialize_cuda_engine(plan)
         if engine is None:

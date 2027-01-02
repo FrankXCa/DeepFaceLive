@@ -108,11 +108,21 @@ class DFMModel:
     def can_use_tensorrt(self):
         return getattr(self._sess, 'supports_tensorrt', False)
 
-    def enable_tensorrt(self, cancel=None):
+    def has_tensorrt_plan(self):
+        return self.can_use_tensorrt() and self._sess.has_tensorrt_plan(self._model_path)
+
+    def enable_tensorrt(self, cancel=None, *, cache_only=False, rebuild=False):
         """Switch this model only after TensorRT matches its native Torch outputs."""
         if not self.can_use_tensorrt():
             raise ValueError('TensorRT requires a DFM on an NVIDIA Torch device')
-        self._sess.enable_tensorrt(self._model_path, cancel)
+        self._sess.enable_tensorrt(self._model_path, cancel, cache_only=cache_only, rebuild=rebuild)
+
+    def restore_pytorch(self, device):
+        """Reload the original weights before releasing the working engine."""
+        session = create_session(self._model_path, device)
+        if session.dfm_digest != self._sess.dfm_digest:
+            raise ValueError('The original DFM changed while TensorRT was active')
+        self._sess = session
 
     def convert(self, img, morph_factor=0.75, *, two_pass=False, on_device=None):
         """Return NHWC face, celebrity mask and source mask at the input size and dtype."""
