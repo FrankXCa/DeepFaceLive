@@ -11,7 +11,7 @@ if errorlevel 2 goto cancel
 if not errorlevel 1 goto cancel
 "%PY%" -I -B -X utf8 modelhub\tensorrt_setup.py
 if errorlevel 1 goto failed
-echo Ready. Use Convert to TensorRT in Face swap (DFM).
+echo Ready. In Face swap (DFM), open Engine and select Change to TensorRT.
 pause
 :cancel
 popd

@@ -88,7 +88,7 @@ try {
     if ($Device -eq 'NVIDIA') {
         & $python -I -B -X utf8 modelhub\tensorrt_setup.py
         if ($LASTEXITCODE) {
-            Write-Warning 'PyTorch is ready. Use Convert to TensorRT in Face swap (DFM) to retry TensorRT setup.'
+            Write-Warning 'PyTorch is ready. In Face swap (DFM), select Engine > Change to TensorRT to retry.'
         }
     }
     Write-Host 'Setup complete. Starting DeepFaceLive...'

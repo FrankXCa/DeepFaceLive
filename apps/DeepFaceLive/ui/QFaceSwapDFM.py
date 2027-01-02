@@ -8,7 +8,6 @@ from .widgets.QBackendPanel import QBackendPanel
 from .widgets.QCheckBoxCSWFlag import QCheckBoxCSWFlag
 from .widgets.QComboBoxCSWDynamicSingleSwitch import \
     QComboBoxCSWDynamicSingleSwitch
-from .widgets.QCSWControl import QCSWControl
 from .widgets.QErrorCSWError import QErrorCSWError
 from .widgets.QLabelPopupInfo import QLabelPopupInfo
 from .widgets.QLabelPopupInfoCSWInfoLabel import QLabelPopupInfoCSWInfoLabel
@@ -16,31 +15,6 @@ from .widgets.QOpenFolderButton import QOpenFolderButton
 from .widgets.QProgressBarCSWProgress import QProgressBarCSWProgress
 from .widgets.QSliderCSWNumber import QSliderCSWNumber
 from .widgets.QSpinBoxCSWNumber import QSpinBoxCSWNumber
-
-
-def _engine_control(engine):
-    help_text = L('@QFaceSwapDFM.help.engine')
-    label = QLabelPopupInfo(popup_info_text=help_text)
-    button = qtx.QXPushButton(tooltip_text=help_text)
-
-    def update(idx, choice):
-        if idx is None:
-            return
-        if len(engine.get_choices()) == 1:
-            label.set_label(L('@QFaceSwapDFM.engine'))
-            button.setText(L(choice))
-        else:
-            label.set_label(choice)
-            button.setText(L(engine.get_choices_names()[1 - idx]))
-
-    def switch():
-        idx = engine.get_selected_idx()
-        if idx is not None and len(engine.get_choices()) == 2:
-            engine.select(1 - idx)
-
-    engine.call_on_selected(update)
-    button.released.connect(switch)
-    return label, QCSWControl(engine, reflect_state_widgets=[label], layout=qtx.QXHBoxLayout([button]))
 
 
 class QFaceSwapDFM(QBackendPanel):
@@ -55,7 +29,8 @@ class QFaceSwapDFM(QBackendPanel):
         q_model_label = QLabelPopupInfo(label=L('@QFaceSwapDFM.model'), popup_info_text=L('@QFaceSwapDFM.help.model') )
         q_model       = QComboBoxCSWDynamicSingleSwitch(cs.model, reflect_state_widgets=[q_model_label, btn_open_folder])
 
-        q_engine_label, q_engine = _engine_control(cs.engine)
+        q_engine_label = QLabelPopupInfo(label=L('@QFaceSwapDFM.engine'), popup_info_text=L('@QFaceSwapDFM.help.engine'))
+        q_engine = QComboBoxCSWDynamicSingleSwitch(cs.engine, reflect_state_widgets=[q_engine_label])
 
         q_model_dl_error = self._q_model_dl_error = QErrorCSWError(cs.model_dl_error)
         q_model_dl_progress = self._q_model_dl_progress = QProgressBarCSWProgress(cs.model_dl_progress)

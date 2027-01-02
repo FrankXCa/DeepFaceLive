@@ -103,63 +103,67 @@ class FaceSwapDFMWorker(BackendWorker):
             return
         self._using_trt = False
         self._rebuild = False
-        try:
-            self._cached = self.dfm_model.has_tensorrt_plan()
-        except (ImportError, OSError):
-            self._cached = False
         self.get_control_sheet().engine.call_on_selected(self.on_cs_engine)
         self._show_engine()
-        # Only load an existing match automatically. A download or a full
-        # build requires the user's conversion request.
-        if self._cached and self.get_state().model_state.use_tensorrt is not False:
-            self.get_control_sheet().engine.select(1)
+        if self.get_state().model_state.use_tensorrt is not False:
+            try:
+                cached = self.dfm_model.has_tensorrt_plan()
+            except (ImportError, OSError):
+                cached = False
+            if cached:
+                self._switch_engine(cache_only=True)
 
     def _show_engine(self):
         engine = self.get_control_sheet().engine
-        action = '@FaceSwapDFM.use' if self._cached else '@FaceSwapDFM.convert'
-        engine.set_choices(self._engines, ['@FaceSwapDFM.torch', action])
-        engine.select(int(self._using_trt))
+        choices = self._engines[::-1] if self._using_trt else self._engines
+        action = '@FaceSwapDFM.change_torch' if self._using_trt else '@FaceSwapDFM.change_rt'
+        engine.set_choices(choices, [choices[0], action])
+        engine.select(0)
         engine.enable()
 
     def _show_progress(self, title):
         engine = self.get_control_sheet().engine
-        engine.set_choices([title])
-        engine.select(0)
+        if engine.get_selected_choice() != title:
+            engine.set_choices([title])
+            engine.select(0)
 
-    def _on_install_progress(self, percent):
+    def _on_progress(self, stage, percent):
         # Only the worker loop sends control messages to the UI.
-        self._install_progress = percent
+        self._progress = stage, percent
 
-    def _prepare_tensorrt(self):
+    def _prepare_tensorrt(self, cache_only=False):
         self._installing = False
+        self._progress = None
+        self._show_progress('@FaceSwapDFM.preparing')
         self._engine_job = self._builder.submit(self.dfm_model.enable_tensorrt, self._cancel,
-                                                 cache_only=self._cached, rebuild=self._rebuild)
-        self._show_progress('@FaceSwapDFM.preparing' if self._cached else '@FaceSwapDFM.converting')
+                                                 cache_only=cache_only, rebuild=self._rebuild,
+                                                 progress=self._on_progress)
 
     def on_cs_engine(self, idx, engine):
-        if idx is None or self._engine_job is not None or bool(idx) == self._using_trt:
-            return
+        # The first entry always names the current engine. Only an explicit
+        # choice of the second entry can start a download or a new build.
+        if idx == 1 and self._engine_job is None:
+            self._switch_engine()
 
+    def _switch_engine(self, cache_only=False):
         from concurrent.futures import ThreadPoolExecutor
         from threading import Event
 
         cs = self.get_control_sheet()
         self._cancel = Event()
         self._builder = ThreadPoolExecutor(max_workers=1)
+        self._progress = None
         cs.model_dl_error.set_error(None)
         cs.device.freeze()
         cs.model.freeze()
         cs.engine.freeze()
-        self._installing = idx == 1 and not tensorrt_setup.installed()
+        self._installing = not self._using_trt and not cache_only and not tensorrt_setup.installed()
         if self._installing:
-            self._install_progress = 0
-            cs.model_dl_progress.enable()
-            cs.model_dl_progress.set_config(lib_csw.Progress.Config())
-            cs.model_dl_progress.set_progress(0)
-            self._engine_job = self._builder.submit(tensorrt_setup.install, self._cancel, self._on_install_progress)
-            self._show_progress('@FaceSwapDFM.installing')
-        elif idx == 1:
-            self._prepare_tensorrt()
+            self._on_progress('installing', 0)
+            self._engine_job = self._builder.submit(tensorrt_setup.install, self._cancel,
+                                                     lambda n: self._on_progress('installing', n))
+        elif not self._using_trt:
+            self._prepare_tensorrt(cache_only)
         else:
             self._engine_job = self._builder.submit(self.dfm_model.restore_pytorch, self.active_device)
             self._show_progress('@FaceSwapDFM.preparing')
@@ -167,16 +171,16 @@ class FaceSwapDFMWorker(BackendWorker):
     def _finish_engine(self):
         from torch import AcceleratorError
         state, cs = self.get_state(), self.get_control_sheet()
-        if self._installing:
-            cs.model_dl_progress.disable()
         try:
             self._engine_job.result()
             if self._installing:
+                cs.model_dl_progress.disable()
                 self._prepare_tensorrt()
                 return
+            if self._progress is not None:
+                cs.model_dl_progress.set_progress(100)
             self._using_trt = not self._using_trt
             state.model_state.use_tensorrt = self._using_trt
-            self._cached = True
             self._rebuild = False
         except AcceleratorError:
             raise
@@ -188,12 +192,12 @@ class FaceSwapDFMWorker(BackendWorker):
             elif self._installing or isinstance(error, ImportError):
                 message = L('@FaceSwapDFM.install')
             else:
-                self._cached = False
                 self._rebuild = True
                 message = L('@FaceSwapDFM.fallback')
             cs.model_dl_error.set_error(message)
 
         self._builder.shutdown()
+        cs.model_dl_progress.disable()
         self._show_engine()
         self._engine_job = None
         cs.device.enable()
@@ -415,8 +419,13 @@ class FaceSwapDFMWorker(BackendWorker):
         if self._engine_job is not None:
             if self._engine_job.done():
                 self._finish_engine()
-            elif self._installing:
-                cs.model_dl_progress.set_progress(self._install_progress)
+            elif self._progress is not None:
+                stage, percent = self._progress
+                self._show_progress('@FaceSwapDFM.' + stage)
+                if not cs.model_dl_progress.is_enabled():
+                    cs.model_dl_progress.set_config(lib_csw.Progress.Config())
+                    cs.model_dl_progress.enable()
+                cs.model_dl_progress.set_progress(percent)
             # Downloading wheels does not touch the live PyTorch session.
             # Pause only while building, checking or replacing the model.
             if self._engine_job is not None and not self._installing:
