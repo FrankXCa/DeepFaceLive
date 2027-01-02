@@ -140,6 +140,12 @@ is optional for the PyTorch pipeline.
 
 - Source frames normally use byte BGR pixels. Converting bytes to float32
   divides by 255. Already floating-point images keep their numeric range.
+- The [DFM worker](../../apps/DeepFaceLive/backend/FaceSwapDFM.py) checks for
+  a matching engine when a model opens. Automatic loading never downloads
+  packages or builds a plan. During a user-requested
+  [installation](../../modelhub/tensorrt_setup.py), PyTorch keeps processing
+  frames. The worker pauses for conversion or engine changes and resumes
+  with the working model if the change fails.
 - The optional [TensorRT engine](../../modelhub/torch/dfm_tensorrt.py) runs
   inside the NVIDIA DFM worker. It binds FP32 tensors by name, disables TF32
   and captures one fixed-size execution context. Morph remains a live input.

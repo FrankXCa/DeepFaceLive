@@ -124,6 +124,14 @@ CPU and CUDA. InsightFace and the separate LIA route each processed
 
 ## Optional TensorRT FP32
 
+A clean Windows source installation prepared TensorRT with the NVIDIA
+runtime. Windows and Linux on WSL 2 both exercised the
+[DFM conversion button](INSTALLATION.md#optional-tensorrt-for-nvidia)
+with the packages missing, offline reuse and switching in both directions
+without restarting the DFM worker. The Windows checks also covered an
+interrupted installation, a cancelled build and replacing the original
+DFM while TensorRT was running.
+
 Windows and Linux under WSL 2 ran two trained single-input DFMs and two
 AMP exports from trained weights. Checks covered first builds, cached
 engines, changing Morph values, reordered outputs, multiple crops and

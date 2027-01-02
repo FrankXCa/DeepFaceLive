@@ -51,6 +51,13 @@ put the files in its corresponding folders. Restart after adding a DFM.
 Earlier [model folders](INSTALLATION.md#model-folders) still work.
 For unsupported model operations, see [model compatibility](MODEL_COMPATIBILITY.md).
 
+### Do I need to switch engines after converting a DFM?
+
+Select the original `.dfm` as usual. On a compatible NVIDIA GPU,
+DeepFaceLive automatically checks and uses a matching TensorRT engine.
+Click **Use PyTorch** if you prefer the original backend for that model.
+**Use TensorRT** switches back. Neither action requires an app restart.
+
 ### What is `userdata/models/rt/`?
 
 DeepFaceLive creates it when you first build a [TensorRT engine](INSTALLATION.md#optional-tensorrt-for-nvidia).

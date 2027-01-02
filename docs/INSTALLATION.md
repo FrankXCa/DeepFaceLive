@@ -34,7 +34,7 @@ together. On first launch, `DeepFaceLive.bat` offers three choices.
 
 | Key | Action |
 | --- | --- |
-| **1** | Install the NVIDIA CUDA 13.0 build. It can also run on CPU. |
+| **1** | Install PyTorch with CUDA 13.0 and prepare [TensorRT](#optional-tensorrt-for-nvidia) on compatible NVIDIA GPUs. This build also runs on CPU. |
 | **2** | Install the smaller CPU build. Choose this for a VM without a GPU. |
 | **0** | Quit before downloading anything. |
 
@@ -44,8 +44,8 @@ The first install needs internet access and the Windows tools PowerShell,
 the bundled model parts. Keep those parts. No system Python is required.
 The launchers leave the project's `.local/` directory for development work.
 
-Setup stores downloads and pip temporary files in a separate
-`.cache/setup-*/` folder and removes it when setup finishes. If you close
+Setup removes temporary downloads from `.cache/setup-*/` and
+`.cache/tensorrt-*/` when each installation finishes. If you close
 the console during installation, a temporary folder may remain. You can
 remove it once setup has stopped.
 
@@ -59,8 +59,9 @@ devices supported by the installed build. Optional
 [occlusion models](guides/STREAMING.md#keep-hands-and-objects-visible)
 download on first use unless you supply the files yourself.
 
-If a download fails, check your connection and double-click the launcher
-again. To switch builds, close the app, remove only the automatically
+If a required download fails, check your connection and double-click the
+launcher again. If only TensorRT fails, PyTorch is ready and you can retry
+from the DFM panel. To switch builds, close the app, remove only the automatically
 installed `.runtime/python/` folder and relaunch. Keep `userdata/` for your
 settings, portraits and models.
 
@@ -123,39 +124,46 @@ Recreate a moved venv because it contains absolute interpreter paths.
 
 ## Optional TensorRT for NVIDIA
 
-Use this option for a [compatible DFM](MODEL_COMPATIBILITY.md#tensorrt-fp32)
-on an NVIDIA GPU. Start with the CUDA 13 PyTorch installation for CPython
-3.13 on Windows or Linux x86-64. Check [NVIDIA's support matrix](https://docs.nvidia.com/deeplearning/tensorrt/latest/getting-started/support-matrix.html)
-for hardware requirements. Standard setup skips these extra packages.
-The portable Windows builder leaves them out as well. Use a source checkout
-to add TensorRT.
+A [compatible DFM](MODEL_COMPATIBILITY.md#tensorrt-fp32) starts in PyTorch
+until you convert it. Choose **NVIDIA** at startup and leave **Disable Torch**
+unchecked. Use a supported NVIDIA GPU with the CUDA 13 build of PyTorch,
+CPython 3.13 and pip on Windows or Linux x86-64. Check
+[NVIDIA's support matrix](https://docs.nvidia.com/deeplearning/tensorrt/latest/getting-started/support-matrix.html)
+for GPU requirements.
 
-1. Confirm that the model works in PyTorch. Close DeepFaceLive and allow
-   several GB for the download, installation and engine cache.
-2. Install the optional packages once in the environment used by the launcher.
-   - **Windows source checkout** — Double-click [tools/install_tensorrt.bat](../tools/install_tensorrt.bat)
-     and press **Y**. It uses `.venv-modernization` when present, then
-     `.runtime/python`.
-   - **Linux or WSL 2** — From the project root with the
-     [Linux environment](../build/linux/README.md#set-up-the-environment) active,
-     run `python -m pip install --no-deps -r requirements-tensorrt.txt`.
-3. Start normally with **NVIDIA** and leave **Disable Torch** unchecked.
-   In **Face swap (DFM)**, select **Torch CUDA** and a model. Set **Engine**
-   to **TensorRT FP32**. The control appears only for NVIDIA Torch DFM sessions.
-4. Wait for **Preparing…** to change to the active engine. The first build
-   pauses swapping and may take several minutes. Prepare your model before
-   going live. Switch back to **PyTorch** in the same menu at any time after
-   setup. Each DFM remembers its own choice.
+1. In **Face swap (DFM)**, select **Torch CUDA** and your original `.dfm`.
+2. Click **Convert to TensorRT**. Windows prepares TensorRT during the
+   first NVIDIA setup. For an existing checkout or
+   [Linux environment](../build/linux/README.md#set-up-the-environment),
+   the button installs missing packages and shows download progress.
+   The pinned libraries download about 2 GB on Windows or 3.8 GB on Linux.
+   Allow additional space for extraction and the engine cache. PyTorch
+   continues swapping during the download.
+3. Wait for **TensorRT FP32** to appear next to **Use PyTorch**.
+   Conversion pauses swapping and can take several minutes. Do this before
+   going live. If installation or verification fails, PyTorch stays active.
+   Check the panel message and retry with the same button.
 
-DeepFaceLive builds an engine only when you enable TensorRT for a model.
-It saves a checksummed `.plan` in `userdata/models/rt/`. Later starts reuse
-the engine offline after checking the model outputs against PyTorch.
-Keep the original `.dfm` in its [model folder](#model-folders) for these
-checks and for fallback.
+On later starts, select the same `.dfm`. DeepFaceLive finds its local
+`.plan` in `userdata/models/rt/` and checks the face and both masks against
+PyTorch before switching automatically. Keep the original DFM for these
+checks. Changing the model contents, GPU, platform or runtime can require
+a new conversion. A missing or damaged engine leaves the model on PyTorch.
 
-Changing model contents, GPU, platform or runtime can require a new build.
-To free space or force a rebuild, close the app and remove only the
-workspace's `models/rt/` folder. DeepFaceLive rebuilds engines on demand.
+Click **Use PyTorch** to keep this model on PyTorch, or **Use TensorRT**
+to enable its cache again. Both actions work without restarting the app.
+If the original DFM is missing or has changed, the active engine keeps
+running. Restore the original file before switching back to PyTorch.
+
+To free space, stop the DFM worker and remove only the relevant workspace's
+`models/rt/` folder. You can convert the models again from the panel.
+
+The [installer](../modelhub/tensorrt_setup.py) checks the
+[pinned packages](../requirements-tensorrt.txt) and installs them under
+`.runtime/tensorrt/win32/` or `.runtime/tensorrt/linux/` without changing
+PyTorch. To prepare the packages ahead of time, Windows users can still run
+[tools/install_tensorrt.bat](../tools/install_tensorrt.bat). The portable
+Windows build omits this installer. Use a source checkout for conversion.
 
 Treat the cache as private executable content. Keep it writable only by
 trusted users. Never copy downloaded plans into it or distribute it with

@@ -12,7 +12,7 @@ and Linux builds of `ffmpeg` and `ffprobe`. The launcher checks
 `.cache/ffmpeg/` first, then PATH. If you previously kept Linux tools in
 the project's `.local/ffmpeg/`, move them to `.cache/ffmpeg/` or add them
 to PATH. When sharing a checkout with Windows, use a separate Linux
-environment. The Linux launcher leaves the Windows `.runtime/` intact.
+environment. The Linux launcher leaves the Windows Python installation intact.
 
 For a Debian desktop with Python 3.13, install the video and
 [Qt dependencies](https://doc.qt.io/qt-6/linux-requirements.html) if missing.
@@ -42,9 +42,10 @@ check that `nvidia-smi` works in Linux. On WSL 2, follow the
 python -m pip install torch==2.14.0 --index-url https://download.pytorch.org/whl/cu130
 ```
 
-For optional NVIDIA DFM acceleration, install
-[TensorRT FP32](../../docs/INSTALLATION.md#optional-tensorrt-for-nvidia)
-in this same CUDA environment. You can also start with PyTorch and add it later.
+To try [TensorRT FP32](../../docs/INSTALLATION.md#optional-tensorrt-for-nvidia),
+select a DFM on **Torch CUDA** and click **Convert to TensorRT**.
+The first conversion installs missing packages into `.runtime/tensorrt/linux/`
+and reuses them offline. The Windows runtime has its own directory.
 
 For CPU-only operation, use the CPU wheel.
 

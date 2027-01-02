@@ -30,8 +30,9 @@ run [supported models](docs/MODEL_COMPATIBILITY.md) without ONNX Runtime or Open
 
 1. Clone this branch or extract the full GitHub source archive to a writable folder.
 2. Double-click **`DeepFaceLive.bat`**. Press **1** for NVIDIA (CUDA) or **2** for CPU.
-3. Stay online while setup downloads Python, PyTorch, ONNX Runtime and video
-   tools, then assembles the bundled models. The startup dialog opens automatically.
+3. Stay online while setup installs Python, PyTorch, ONNX Runtime and video
+   tools and assembles the bundled models. On a compatible NVIDIA GPU,
+   setup also downloads TensorRT. The startup dialog opens automatically.
 
 The next double-click goes straight to the 15-second countdown, even offline.
 If you installed an earlier version under `.local/`, you can
@@ -88,9 +89,12 @@ and 57 example clips from iperov’s DeepFaceLive.
    - **Trained model** — Leave **Face swap (DFM)** on and select your model.
 3. Play the video and check **Merged frame**.
 
-For faster DFM inference on NVIDIA, [install TensorRT](docs/INSTALLATION.md#optional-tensorrt-for-nvidia)
-and choose **Face swap (DFM) → Engine → TensorRT FP32**. The app remembers
-the choice for each model. **PyTorch** remains the default.
+On a compatible NVIDIA GPU, select a DFM and click
+[**Convert to TensorRT**](docs/INSTALLATION.md#optional-tensorrt-for-nvidia)
+once. The button installs any missing TensorRT packages in supported source
+setups. After conversion, selecting the same `.dfm` automatically reuses
+the verified FP32 engine. **Use PyTorch** switches back without restarting.
+Models without a matching engine start in PyTorch.
 
 If the swap paints over a hand or microphone, try
 [**Face merger → Occlusion**](docs/guides/STREAMING.md#keep-hands-and-objects-visible).
@@ -160,7 +164,7 @@ DeepFaceLive/
 │   └── development/        Architecture, blending and testing
 ├── tools/                  Installers, model conversion and diagnostics
 ├── tests/                  Automated tests and comparison fixtures
-├── .runtime/               Python and packages installed by the Windows launcher
+├── .runtime/               Windows Python and platform-specific TensorRT packages
 ├── .cache/                 FFmpeg, setup files and the TorchInductor cache
 └── userdata/               Local workspace created on first launch
 ```
