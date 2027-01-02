@@ -123,11 +123,11 @@ class TorchSession:
         from modelhub.workspace import engine_dir
         if not self.supports_tensorrt or not engine_dir(Path(path).parent).is_dir() or not tensorrt_setup.installed():
             return False
-        from .dfm_tensorrt import cache_path
-        return cache_path(path, self.dfm_digest, self.device).is_file()
+        from .dfm_tensorrt import EngineCache
+        return EngineCache(path, self.dfm_digest, self.device).matches()
 
     @torch.inference_mode()
-    def enable_tensorrt(self, path, cancel=None, *, cache_only=False, rebuild=False):
+    def enable_tensorrt(self, path, cancel=None, *, cache_only=False, rebuild=False, progress=None):
         if not self.supports_tensorrt:
             raise ValueError('TensorRT is unavailable for this session')
         if self._dfm_engine is None:
@@ -136,8 +136,8 @@ class TorchSession:
                 raise ImportError('TensorRT bindings are missing')
             from .dfm_tensorrt import TensorRTDFM
             with torch.cuda.device(self.device):
-                self._dfm_engine = TensorRTDFM(path, self.dfm_digest, self, cancel,
-                                               cache_only=cache_only, rebuild=rebuild)
+                self._dfm_engine = TensorRTDFM(path, self.dfm_digest, self, cancel, cache_only=cache_only,
+                                               rebuild=rebuild, progress=progress)
                 # Release the Torch model only after the engine passes validation.
                 self.net = self._cuda_graphs = None
                 self._subgraphs.clear()

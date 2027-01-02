@@ -111,11 +111,11 @@ class DFMModel:
     def has_tensorrt_plan(self):
         return self.can_use_tensorrt() and self._sess.has_tensorrt_plan(self._model_path)
 
-    def enable_tensorrt(self, cancel=None, *, cache_only=False, rebuild=False):
+    def enable_tensorrt(self, cancel=None, *, cache_only=False, rebuild=False, progress=None):
         """Switch this model only after TensorRT matches its native Torch outputs."""
         if not self.can_use_tensorrt():
             raise ValueError('TensorRT requires a DFM on an NVIDIA Torch device')
-        self._sess.enable_tensorrt(self._model_path, cancel, cache_only=cache_only, rebuild=rebuild)
+        self._sess.enable_tensorrt(self._model_path, cancel, cache_only=cache_only, rebuild=rebuild, progress=progress)
 
     def restore_pytorch(self, device):
         """Reload the original weights before releasing the working engine."""
